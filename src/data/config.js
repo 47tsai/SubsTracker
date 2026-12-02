@@ -47,9 +47,14 @@ async function getConfig(env) {
     console.error('[設定] KV 儲存未繫結');
     throw new Error('KV 儲存未繫結');
   }
-  const data = await env.SUBSCRIPTIONS_KV.get('config');
-  console.log('[設定] 從 KV 讀取設定:', data ? '成功' : '空設定');
-  const config = data ? JSON.parse(data) : {};
+  // 用有 try/catch 的 getKVJson 讀取：KV 裡的 config 一旦是壞 JSON，
+  // 以前是裸 JSON.parse 直接拋錯、全站 500；現在改回預設設定並記 log，
+  // 讓站台維持可用（損毀的設定檔已無法救回，之後由 JWT 密鑰產生流程
+  // 寫回一份新的最小設定；管理員需重新到設定頁補回通知等設定）。
+  const parsed = await getKVJson(env, 'config', null);
+  console.log('[設定] 從 KV 讀取設定:', parsed ? '成功' : '空設定');
+  const config =
+    parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
 
   // Remove credentials from the former built-in username/password login.
   const hadLegacyCredentials = Object.hasOwn(config, 'ADMIN_USERNAME') || Object.hasOwn(config, 'ADMIN_PASSWORD');
