@@ -23,6 +23,21 @@ import {
   parseDateInputInTimezone
 } from '../core/time.js';
 import { lunarCalendar, lunarBiz } from '../core/lunar.js';
+import {
+  MAX_RENEW_PERIODS,
+  validateAmount,
+  validateCurrency,
+  validatePeriod,
+  validateSubscriptionInput
+} from '../core/validation.js';
+
+/**
+ * 續訂補齊超過上限時的錯誤訊息（建立／更新共用）。
+ * 上限到達就回錯，不要靜默截斷——否則到期日會停在錯誤的日期，
+ * 使用者還以為已經補齊了。
+ */
+const RENEW_LIMIT_MESSAGE =
+  '續訂週期超過上限（120 個週期），請檢查到期日與週期設定';
 import { resolveReminderSetting } from '../services/notify/reminder.js';
 import * as subRepo from './subscriptions.repo.js';
 import { addCategory } from './categories.js';
@@ -150,6 +165,13 @@ async function createSubscription(subscription, env) {
       return { success: false, message: '缺少必填欄位' };
     }
 
+    // 週期／金額／幣別不合法就直接回 400，不要寫進資料庫
+    //（金額 null 表示免費／未知，是合法的）
+    const inputError = validateSubscriptionInput(subscription);
+    if (inputError) {
+      return { success: false, message: inputError };
+    }
+
     const config = await getConfig(env);
     const timezone = config.TIMEZONE || 'Asia/Taipei';
     const now = getNowInTimezone(timezone);
@@ -171,14 +193,20 @@ async function createSubscription(subscription, env) {
       );
 
       if (autoRenew && lunar && subscription.periodValue && subscription.periodUnit) {
+        let periodsAdded = 0;
         while (getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight) {
           lunar = lunarBiz.addLunarPeriod(lunar, subscription.periodValue, subscription.periodUnit);
           const solar = lunarBiz.lunar2solar(lunar);
           expiryDate = buildTimezoneDate(solar.year, solar.month, solar.day, timezone);
+          periodsAdded++;
+          if (periodsAdded > MAX_RENEW_PERIODS) {
+            return { success: false, message: RENEW_LIMIT_MESSAGE };
+          }
         }
       }
     } else {
       if (autoRenew && getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight && subscription.periodValue && subscription.periodUnit) {
+        let periodsAdded = 0;
         while (getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight) {
           const endOfMonth = !!subscription.endOfMonth && !useLunar;
           expiryDate = addCalendarPeriodInTimezone(
@@ -188,6 +216,10 @@ async function createSubscription(subscription, env) {
             timezone,
             { endOfMonth }
           );
+          periodsAdded++;
+          if (periodsAdded > MAX_RENEW_PERIODS) {
+            return { success: false, message: RENEW_LIMIT_MESSAGE };
+          }
         }
       }
     }
@@ -269,6 +301,26 @@ async function updateSubscription(id, subscription, env) {
       return { success: false, message: '缺少必填欄位' };
     }
 
+    // 只驗「這次有傳」的欄位：舊資料若已有不合法的週期／金額，
+    // 不能因此擋下只改名字這種編輯；迴圈本身的 120 上限仍會守住，
+    // 不會讓不合法的舊週期卡死 Worker。
+    const periodError = validatePeriod(subscription.periodValue, subscription.periodUnit);
+    if (periodError) {
+      return { success: false, message: periodError };
+    }
+    if (subscription.amount !== undefined) {
+      const amountError = validateAmount(subscription.amount);
+      if (amountError) {
+        return { success: false, message: amountError };
+      }
+    }
+    if (subscription.currency !== undefined) {
+      const currencyError = validateCurrency(subscription.currency);
+      if (currencyError) {
+        return { success: false, message: currencyError };
+      }
+    }
+
     const config = await getConfig(env);
     const timezone = config.TIMEZONE || 'Asia/Taipei';
     const now = getNowInTimezone(timezone);
@@ -296,11 +348,16 @@ async function updateSubscription(id, subscription, env) {
         return { success: false, message: '農曆日期超出支援範圍（1900-2100年）' };
       }
       if (autoRenew && lunar && getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight && subscription.periodValue && subscription.periodUnit) {
-        do {
+        let periodsAdded = 0;
+        while (getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight) {
           lunar = lunarBiz.addLunarPeriod(lunar, subscription.periodValue, subscription.periodUnit);
           const solar = lunarBiz.lunar2solar(lunar);
           expiryDate = buildTimezoneDate(solar.year, solar.month, solar.day, timezone);
-        } while (getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight);
+          periodsAdded++;
+          if (periodsAdded > MAX_RENEW_PERIODS) {
+            return { success: false, message: RENEW_LIMIT_MESSAGE };
+          }
+        }
       }
     } else {
       const endOfMonth =
@@ -308,6 +365,7 @@ async function updateSubscription(id, subscription, env) {
           ? !!subscription.endOfMonth && !useLunar
           : !!existing.endOfMonth && !useLunar;
       if (autoRenew && getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight && subscription.periodValue && subscription.periodUnit) {
+        let periodsAdded = 0;
         while (getTimezoneMidnightTimestamp(expiryDate, timezone) < todayMidnight) {
           expiryDate = addCalendarPeriodInTimezone(
             expiryDate,
@@ -316,6 +374,10 @@ async function updateSubscription(id, subscription, env) {
             timezone,
             { endOfMonth }
           );
+          periodsAdded++;
+          if (periodsAdded > MAX_RENEW_PERIODS) {
+            return { success: false, message: RENEW_LIMIT_MESSAGE };
+          }
         }
       }
     }
@@ -463,6 +525,16 @@ async function manualRenewSubscription(id, env, options = {}) {
     const paymentDate = options.paymentDate
       ? parseDateInputInTimezone(options.paymentDate, timezone)
       : now.utc;
+    if (options.amount !== undefined) {
+      const amountError = validateAmount(options.amount);
+      if (amountError) return { success: false, message: amountError };
+    }
+    if (
+      options.periodMultiplier !== undefined &&
+      (!Number.isInteger(options.periodMultiplier) || options.periodMultiplier < 1)
+    ) {
+      return { success: false, message: '續訂倍數必須是 ≥ 1 的整數' };
+    }
     const amount = options.amount !== undefined ? options.amount : subscription.amount || 0;
     const periodMultiplier = options.periodMultiplier || 1;
     const note = options.note || '手動續訂';
@@ -613,6 +685,15 @@ async function updatePaymentRecord(subscriptionId, paymentId, paymentData, env) 
     const paymentHistory = subscription.paymentHistory || [];
     const paymentIndex = paymentHistory.findIndex((p) => p.id === paymentId);
     if (paymentIndex === -1) return { success: false, message: '付款紀錄不存在' };
+
+    if (paymentData.amount !== undefined) {
+      const amountError = validateAmount(paymentData.amount);
+      if (amountError) return { success: false, message: amountError };
+    }
+    if (paymentData.currency !== undefined) {
+      const currencyError = validateCurrency(paymentData.currency);
+      if (currencyError) return { success: false, message: currencyError };
+    }
 
     const normalizedPaymentDate = parseOptionalDateInTimezone(paymentData.date, timezone);
 
