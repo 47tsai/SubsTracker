@@ -10,16 +10,34 @@
  * - JWT_SECRET 永不匯出，匯入時也不會覆寫（避免工作階段意外失效；更換環境後請重新登入）
  * - 訂閱與 reminder_rules 會一併匯出，確保多條提醒規則可完整遷移
  */
-import { getConfig, setConfig } from '../../data/config.js';
+import { getConfig, setConfig, DEFAULT_CONFIG } from '../../data/config.js';
 import * as subRepo from '../../data/subscriptions.repo.js';
 import * as remindersRepo from '../../data/reminders.repo.js';
 import { getCategories } from '../../data/categories.js';
-import { putKVJson } from '../../data/kv.js';
+import { getKVJson, putKVJson } from '../../data/kv.js';
 import { SECRET_FIELDS } from './config.js';
 import { VERSION } from './extras.js';
+import { validateSubscriptionInput } from '../../core/validation.js';
 
 const BACKUP_FORMAT = 'substracker-backup';
 const BACKUP_VERSION = 1;
+
+/** 還原快照的 KV key 前綴（key 後面接 ISO 時間戳） */
+const SNAPSHOT_PREFIX = 'backup:snapshot:';
+/** 快照最多保留份數（不含正在建立的這一份） */
+const MAX_SNAPSHOTS = 3;
+
+/**
+ * 設定 allowlist：只有這些 key 可以從備份寫進現有設定。
+ * 其他 key（例如備份檔被動過手腳塞進來的未知設定）一律忽略並記 log，
+ * 避免備份檔把任意設定寫進站台。
+ */
+const KNOWN_CONFIG_KEYS = new Set([
+  ...Object.keys(DEFAULT_CONFIG),
+  ...SECRET_FIELDS,
+  'JWT_SECRET',
+  'ADMIN_PASSWORD'
+]);
 
 /** 永不匯出／覆寫的欄位 */
 const NEVER_EXPORT_FIELDS = ['JWT_SECRET', 'ADMIN_PASSWORD'];
@@ -144,6 +162,13 @@ function validateSubscriptionEntry(sub, index) {
   if (!sub.expiryDate || Number.isNaN(new Date(sub.expiryDate).getTime())) {
     return `subscriptions[${index}] 缺少有效的到期日期 expiryDate`;
   }
+  // 週期／金額／幣別不合法，整筆備份拒絕（不要只跳過其中幾筆，
+  // 否則還原後資料一半新一半舊，更難發現）。
+  // 金額 null 是合法的（免費／未知），只驗「有填的數字」。
+  const inputError = validateSubscriptionInput(sub);
+  if (inputError) {
+    return `subscriptions[${index}] ${inputError}`;
+  }
   return null;
 }
 
@@ -186,6 +211,12 @@ function mergeConfig(current, incoming, includeSecrets) {
   for (const [key, value] of Object.entries(incoming)) {
     if (NEVER_EXPORT_FIELDS.includes(key) || key === 'JWT_SECRET') continue;
 
+    // 不在 allowlist 的 key 直接忽略（並記 log），備份檔不能亂塞設定。
+    if (!KNOWN_CONFIG_KEYS.has(key)) {
+      console.warn(`[backup] 還原設定：忽略未知 key「${key}」`);
+      continue;
+    }
+
     if (SECRET_FIELDS.includes(key) || key === 'ADMIN_PASSWORD') {
       if (!includeSecrets) continue;
       if (typeof value === 'string' && value.trim() !== '') {
@@ -205,6 +236,76 @@ function mergeConfig(current, incoming, includeSecrets) {
 }
 
 /**
+ * 還原前快照：把「現在」的訂閱＋提醒規則＋分類＋設定（不含 JWT_SECRET，
+ * 還原時本來就不覆寫 JWT）原樣存一份到 KV，key 是
+ * `backup:snapshot:<時間戳>`，只保留最近 3 份。
+ *
+ * 用途：replaceAll 是「先刪全部再寫」，中途失敗資料就沒了；
+ * 有快照至少能用同一支 /api/restore（body 帶 snapshotKey）手動還原回來。
+ * 目前不做自動回滾——自動回滾一旦誤判反而會把好的資料蓋掉，
+ * 先留快照＋人工確認。
+ *
+ * @param {{ SUBSCRIPTIONS_KV: KVNamespace }} env
+ * @returns {Promise<string>} 快照的 KV key
+ */
+export async function createRestoreSnapshot(env) {
+  const subscriptions = await subRepo.listAll(env);
+  /** @type {Record<string, any[]>} */
+  const reminderRules = {};
+  for (const sub of subscriptions) {
+    if (!sub || !sub.id) continue;
+    reminderRules[sub.id] = await remindersRepo.listForSubscription(env, sub.id);
+  }
+  const categories = await getCategories(env);
+  const rawConfig = await getKVJson(env, 'config', null);
+  const config =
+    rawConfig && typeof rawConfig === 'object' && !Array.isArray(rawConfig) ? rawConfig : {};
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  // 隨機尾碼：同一毫秒內連續還原兩次也不會撞 key。
+  const key = `${SNAPSHOT_PREFIX}${stamp}-${Math.random().toString(36).slice(2, 8)}`;
+  const snapshot = {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    appVersion: VERSION,
+    exportedAt: new Date().toISOString(),
+    snapshot: true,
+    config: buildExportConfig(config, true),
+    categories,
+    subscriptions,
+    reminderRules
+  };
+  await putKVJson(env, key, snapshot);
+
+  // 只留最近 3 份，舊的刪掉（key 按時間戳排序，新的在後面）。
+  const listed = await env.SUBSCRIPTIONS_KV.list({ prefix: SNAPSHOT_PREFIX });
+  const keys = listed.keys.map((k) => k.name).sort();
+  const stale = keys.slice(0, Math.max(0, keys.length - MAX_SNAPSHOTS));
+  await Promise.all(stale.map((k) => env.SUBSCRIPTIONS_KV.delete(k)));
+  return key;
+}
+
+/**
+ * 列出目前留存的還原快照（給未來設定頁／手動還原用）。
+ *
+ * @param {{ SUBSCRIPTIONS_KV: KVNamespace }} env
+ * @returns {Promise<Array<{ key: string, exportedAt: string, subscriptions: number }>>}
+ */
+export async function listRestoreSnapshots(env) {
+  const listed = await env.SUBSCRIPTIONS_KV.list({ prefix: SNAPSHOT_PREFIX });
+  const out = [];
+  for (const k of listed.keys) {
+    const snap = await getKVJson(env, k.name, null);
+    out.push({
+      key: k.name,
+      exportedAt: (snap && snap.exportedAt) || '',
+      subscriptions: Array.isArray(snap && snap.subscriptions) ? snap.subscriptions.length : 0
+    });
+  }
+  return out.sort((a, b) => (a.key < b.key ? -1 : 1));
+}
+
+/**
  * POST /api/restore
  *
  * @param {Request} request
@@ -219,9 +320,24 @@ export async function handleImportBackup(request, env) {
       return json({ success: false, message: '請求本文不是有效的 JSON' }, 400);
     }
 
-    // 相容格式：body 可直接是備份，或 { backup, mode, includeSecrets }
-    const rawBackup = body && body.backup ? body.backup : body;
-    const mode = body && body.mode === 'replace' ? 'replace' : 'merge';
+    // 手動還原快照：body 帶 snapshotKey 時，從 KV 讀該快照當備份。
+    // 快照還原預設是覆寫模式（就是要回到快照那一刻的狀態），
+    // 只有明確傳 mode: 'merge' 時才改合併。
+    let rawBackup;
+    let mode = body && body.mode === 'replace' ? 'replace' : 'merge';
+    if (body && typeof body.snapshotKey === 'string' && body.snapshotKey) {
+      if (!body.snapshotKey.startsWith(SNAPSHOT_PREFIX)) {
+        return json({ success: false, message: '快照 key 格式無效' }, 400);
+      }
+      rawBackup = await getKVJson(env, body.snapshotKey, null);
+      if (!rawBackup) {
+        return json({ success: false, message: '找不到該還原快照（可能已被清理）' }, 400);
+      }
+      if (!body.mode) mode = 'replace';
+    } else {
+      // 相容格式：body 可直接是備份，或 { backup, mode, includeSecrets }
+      rawBackup = body && body.backup ? body.backup : body;
+    }
     const includeSecrets = !!(body && body.includeSecrets);
 
     const validated = validateBackup(rawBackup);
@@ -239,6 +355,10 @@ export async function handleImportBackup(request, env) {
       );
     }
 
+    // 還原前先快照「現在」的資料（覆寫／合併都做）：萬一還原中途失敗，
+    // 可以用這份快照手動還原回來。快照失敗就不繼續，避免無保護還原。
+    const snapshotKey = await createRestoreSnapshot(env);
+
     const rulesMap =
       backup.reminderRules && typeof backup.reminderRules === 'object' ? backup.reminderRules : {};
 
@@ -254,6 +374,26 @@ export async function handleImportBackup(request, env) {
       }
       await subRepo.replaceAll(env, incomingSubs);
       importedSubs = incomingSubs.length;
+
+      // 覆寫後驗證：筆數與 ID 都要對得上。對不上就回 500，
+      // 並告訴使用者還原前快照的 key（可用同一支 API 帶 snapshotKey 手動還原）。
+      // 這裡不做自動回滾——自動回滾誤判時會把資料再蓋一次，留給人工確認。
+      const after = await subRepo.listAll(env);
+      const afterIds = new Set(after.map((s) => s && s.id));
+      const missing = incomingSubs.filter((s) => !afterIds.has(s.id));
+      if (after.length !== incomingSubs.length || missing.length > 0) {
+        return json(
+          {
+            success: false,
+            message:
+              `還原後驗證失敗：應有 ${incomingSubs.length} 筆、實際 ${after.length} 筆` +
+              `，資料可能不完整。還原前快照已保留在 ${snapshotKey}，` +
+              '請用該快照手動還原，不要重複還原同一份備份。',
+            snapshotKey
+          },
+          500
+        );
+      }
     } else {
       for (const sub of incomingSubs) {
         await subRepo.save(env, sub);
@@ -301,6 +441,7 @@ export async function handleImportBackup(request, env) {
     return json({
       success: true,
       message: `還原完成（模式：${mode === 'replace' ? '覆寫' : '合併'}）`,
+      snapshotKey,
       stats: {
         subscriptions: importedSubs,
         reminderRules: importedRules,
