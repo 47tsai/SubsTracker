@@ -4,6 +4,9 @@ const CATEGORY_SEPARATOR_REGEX = /[\/，,\s]+/;
 
 // 匯率以 CNY 為基準，數值代表「1 CNY 可兌換多少該幣別」。
 // Frankfurter 未提供 TWD，因此以保守的兜底匯率補上；API 失敗時亦使用此表。
+// 注意：這是寫死在程式碼裡的舊匯率，只能當兜底，
+// 使用時必須透過 getRatesInfo 標示 source:'fallback'／stale:true，
+// 不能假裝它是即時匯率。
 const FALLBACK_RATES = {
   CNY: 1,
   USD: 0.1433,
@@ -16,7 +19,11 @@ const FALLBACK_RATES = {
   TRY: 4.45
 };
 
-async function getDynamicRates(env) {
+/**
+ * 取得匯率並附帶來源／新鮮度，讓呼叫端可以誠實標示。
+ * source: 'live'（剛從 API 抓到）、'cache'（24 小時內快取）、'fallback'（API 失敗用的兜底舊匯率）。
+ */
+async function getRatesInfo(env) {
   const CACHE_KEY = 'SYSTEM_EXCHANGE_RATES_TWD_V2';
   const CACHE_TTL = 86400000; // 24 小時
 
@@ -28,7 +35,7 @@ async function getDynamicRates(env) {
       now - cached.ts < CACHE_TTL && cached.rates &&
       typeof cached.rates === 'object' && !Array.isArray(cached.rates)
     ) {
-      return cached.rates;
+      return { rates: cached.rates, source: 'cache', fetchedAt: cached.ts, stale: false };
     }
     const response = await fetch('https://api.frankfurter.dev/v1/latest?base=CNY');
     if (response.ok) {
@@ -41,20 +48,26 @@ async function getDynamicRates(env) {
         ...apiRates,
         'CNY': 1
       };
+      const fetchedAt = Date.now();
 
       await env.SUBSCRIPTIONS_KV.put(CACHE_KEY, JSON.stringify({
-        ts: Date.now(),
+        ts: fetchedAt,
         rates: newRates
       }));
 
-      return newRates;
+      return { rates: newRates, source: 'live', fetchedAt, stale: false };
     } else {
       console.warn('[匯率] API 請求失敗，改用備用匯率');
     }
   } catch (error) {
     console.error('[匯率] 取得匯率時發生錯誤：', error);
   }
-  return FALLBACK_RATES;
+  return { rates: FALLBACK_RATES, source: 'fallback', fetchedAt: null, stale: true };
+}
+
+async function getDynamicRates(env) {
+  const info = await getRatesInfo(env);
+  return info.rates;
 }
 
 function convertToTWD(amount, currency, rates) {
@@ -62,10 +75,11 @@ function convertToTWD(amount, currency, rates) {
   if (!Number.isFinite(numericAmount) || numericAmount <= 0) return 0;
   const code = String(currency || 'TWD').toUpperCase();
   if (code === 'TWD') return numericAmount;
-  const sourceRate = Number(rates[code]);
-  const twdRate = Number(rates.TWD);
-  // 缺少有效匯率時保留原金額，避免產生 NaN；回傳值仍維持數字型別。
-  if (!Number.isFinite(sourceRate) || sourceRate <= 0 || !Number.isFinite(twdRate) || twdRate <= 0) return numericAmount;
+  const sourceRate = rates ? Number(rates[code]) : NaN;
+  const twdRate = rates ? Number(rates.TWD) : NaN;
+  // 缺少有效匯率時回傳 null，讓呼叫端明確知道這筆沒換算到、
+  // 不要計入總額；絕對不要默默把外幣金額當台幣加總。
+  if (!Number.isFinite(sourceRate) || sourceRate <= 0 || !Number.isFinite(twdRate) || twdRate <= 0) return null;
   // rates 是每 1 CNY 可兌換的外幣數量，先換算回 CNY 再換算成 TWD。
   return (numericAmount / sourceRate) * twdRate;
 }
@@ -76,6 +90,8 @@ function calculateMonthlyExpense(subscriptions, timezone, rates) {
   const currentYear = parts.year;
   const currentMonth = parts.month;
 
+  // 缺匯率的幣別不計入總額，記下來讓儀表板標示「匯率缺失」。
+  const missingCurrencies = new Set();
   let amount = 0;
   subscriptions.forEach(sub => {
     const paymentHistory = sub.paymentHistory || [];
@@ -87,7 +103,9 @@ function calculateMonthlyExpense(subscriptions, timezone, rates) {
       if (Number.isNaN(paymentDate.getTime())) return;
       const paymentParts = getTimezoneDateParts(paymentDate, timezone);
       if (paymentParts.year === currentYear && paymentParts.month === currentMonth) {
-        amount += convertToTWD(payment.amount, sub.currency, rates);
+        const converted = convertToTWD(payment.amount, sub.currency, rates);
+        if (converted == null) missingCurrencies.add(String(sub.currency || 'TWD').toUpperCase());
+        else amount += converted;
       }
     });
   });
@@ -105,7 +123,9 @@ function calculateMonthlyExpense(subscriptions, timezone, rates) {
       if (Number.isNaN(paymentDate.getTime())) return;
       const paymentParts = getTimezoneDateParts(paymentDate, timezone);
       if (paymentParts.year === lastMonthYear && paymentParts.month === lastMonth) {
-        lastMonthAmount += convertToTWD(payment.amount, sub.currency, rates);
+        const converted = convertToTWD(payment.amount, sub.currency, rates);
+        if (converted == null) missingCurrencies.add(String(sub.currency || 'TWD').toUpperCase());
+        else lastMonthAmount += converted;
       }
     });
   });
@@ -120,7 +140,7 @@ function calculateMonthlyExpense(subscriptions, timezone, rates) {
     trend = 100;
     trendDirection = 'up';
   }
-  return { amount, trend: Math.abs(trend), trendDirection };
+  return { amount, trend: Math.abs(trend), trendDirection, missingCurrencies: [...missingCurrencies] };
 }
 
 function calculateYearlyExpense(subscriptions, timezone, rates) {
@@ -128,6 +148,7 @@ function calculateYearlyExpense(subscriptions, timezone, rates) {
   const parts = getTimezoneDateParts(now, timezone);
   const currentYear = parts.year;
 
+  const missingCurrencies = new Set();
   let amount = 0;
   subscriptions.forEach(sub => {
     const paymentHistory = sub.paymentHistory || [];
@@ -139,13 +160,15 @@ function calculateYearlyExpense(subscriptions, timezone, rates) {
       if (Number.isNaN(paymentDate.getTime())) return;
       const paymentParts = getTimezoneDateParts(paymentDate, timezone);
       if (paymentParts.year === currentYear) {
-        amount += convertToTWD(payment.amount, sub.currency, rates);
+        const converted = convertToTWD(payment.amount, sub.currency, rates);
+        if (converted == null) missingCurrencies.add(String(sub.currency || 'TWD').toUpperCase());
+        else amount += converted;
       }
     });
   });
 
   const monthlyAverage = amount / parts.month;
-  return { amount, monthlyAverage };
+  return { amount, monthlyAverage, missingCurrencies: [...missingCurrencies] };
 }
 
 function getRecentPayments(subscriptions, timezone) {
@@ -201,6 +224,7 @@ function getExpenseByType(subscriptions, timezone, rates) {
   const parts = getTimezoneDateParts(now, timezone);
   const currentYear = parts.year;
   const typeMap = {};
+  const missingCurrencies = new Set();
   let total = 0;
   subscriptions.forEach(sub => {
     const paymentHistory = sub.paymentHistory || [];
@@ -214,19 +238,26 @@ function getExpenseByType(subscriptions, timezone, rates) {
       if (paymentParts.year === currentYear) {
         const type = sub.customType || '未分類';
         const amountTWD = convertToTWD(payment.amount, sub.currency, rates);
+        if (amountTWD == null) {
+          missingCurrencies.add(String(sub.currency || 'TWD').toUpperCase());
+          return;
+        }
         typeMap[type] = (typeMap[type] || 0) + amountTWD;
         total += amountTWD;
       }
     });
   });
 
-  return Object.entries(typeMap)
+  // 仍回傳陣列（前端直接用），缺失幣別掛在回傳陣列的 missingCurrencies 屬性上。
+  const result = Object.entries(typeMap)
     .map(([type, amount]) => ({
       type,
       amount,
       percentage: total > 0 ? Math.round((amount / total) * 100) : 0
     }))
     .sort((a, b) => b.amount - a.amount);
+  result.missingCurrencies = [...missingCurrencies];
+  return result;
 }
 
 function getExpenseByCategory(subscriptions, timezone, rates) {
@@ -235,6 +266,7 @@ function getExpenseByCategory(subscriptions, timezone, rates) {
   const currentYear = parts.year;
 
   const categoryMap = {};
+  const missingCurrencies = new Set();
   let total = 0;
   subscriptions.forEach(sub => {
     const paymentHistory = sub.paymentHistory || [];
@@ -248,6 +280,10 @@ function getExpenseByCategory(subscriptions, timezone, rates) {
       if (paymentParts.year === currentYear) {
         const categories = sub.category ? sub.category.split(CATEGORY_SEPARATOR_REGEX).filter(c => c.trim()) : ['未分類'];
         const amountTWD = convertToTWD(payment.amount, sub.currency, rates);
+        if (amountTWD == null) {
+          missingCurrencies.add(String(sub.currency || 'TWD').toUpperCase());
+          return;
+        }
 
         categories.forEach(category => {
           const cat = category.trim() || '未分類';
@@ -258,18 +294,22 @@ function getExpenseByCategory(subscriptions, timezone, rates) {
     });
   });
 
-  return Object.entries(categoryMap)
+  // 仍回傳陣列（前端直接用），缺失幣別掛在回傳陣列的 missingCurrencies 屬性上。
+  const result = Object.entries(categoryMap)
     .map(([category, amount]) => ({
       category,
       amount,
       percentage: total > 0 ? Math.round((amount / total) * 100) : 0
     }))
     .sort((a, b) => b.amount - a.amount);
+  result.missingCurrencies = [...missingCurrencies];
+  return result;
 }
 
 export {
   FALLBACK_RATES,
   getDynamicRates,
+  getRatesInfo,
   convertToTWD,
   calculateMonthlyExpense,
   calculateYearlyExpense,
