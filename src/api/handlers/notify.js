@@ -48,9 +48,59 @@ async function handleThirdPartyNotify(request, env, config, url) {
       ? bodyTagsRaw.filter(tag => typeof tag === 'string' && tag.trim().length > 0).map(tag => tag.trim())
       : [];
 
-    await sendNotificationToAllChannels(title, content, config, '[第三方API]', {
+    const result = await sendNotificationToAllChannels(title, content, config, '[第三方API]', {
       metadata: { tags: bodyTags }
     });
+
+    // 誠實回報：只回傳真實的傳送結果，不再無條件說成功。
+    // msgid 是本站產生的參照碼，不是管道回條，僅在真的發出時才給。
+    const failures = (Array.isArray(result.results) ? result.results : [])
+      .filter((r) => !r.success)
+      .map((r) => ({ channel: r.channel, error: r.error || '傳送失敗' }));
+    const referenceId = 'MSGID' + Date.now();
+
+    if (result.attempted === 0) {
+      return new Response(
+        JSON.stringify({
+          message: '未啟用任何通知管道',
+          response: { errcode: 1, errmsg: '未啟用任何通知管道' }
+        }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (result.successCount === 0) {
+      return new Response(
+        JSON.stringify({
+          message: '全部通知管道傳送失敗',
+          response: {
+            errcode: 1,
+            errmsg: '全部通知管道傳送失敗',
+            channelResults: result.channelResults,
+            failures
+          }
+        }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (result.failedCount > 0) {
+      return new Response(
+        JSON.stringify({
+          message: '部分通知管道傳送成功',
+          partial: true,
+          response: {
+            errcode: 0,
+            errmsg: 'ok',
+            msgid: referenceId,
+            msgidNote: '本站參照碼，非管道回條',
+            partial: true,
+            failures
+          }
+        }),
+        { headers: { 'Content-Type': 'application/json' } }
+      );
+    }
 
     return new Response(
       JSON.stringify({
@@ -58,7 +108,8 @@ async function handleThirdPartyNotify(request, env, config, url) {
         response: {
           errcode: 0,
           errmsg: 'ok',
-          msgid: 'MSGID' + Date.now()
+          msgid: referenceId,
+          msgidNote: '本站參照碼，非管道回條'
         }
       }),
       { headers: { 'Content-Type': 'application/json' } }
