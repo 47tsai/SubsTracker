@@ -23,6 +23,7 @@ import { getUserFromRequest } from './api/handlers/auth.js';
 import { loginPage } from './views/pages.js';
 import { handleChiAuthLogin, handleChiAuthCallback } from './api/handlers/chiauth.js';
 import { ensureMigrations } from './data/migrate.js';
+import { checkRateLimit, getClientIp, fingerprintToken, rateLimitResponse } from './core/rate-limit.js';
 
 /**
  * @typedef {{ SUBSCRIPTIONS_KV: KVNamespace }} Bindings
@@ -40,6 +41,86 @@ app.use('*', async (c, next) => {
   } catch (err) {
     console.error('[app] 遷移失敗，回退並繼續處理請求:', err);
   }
+  await next();
+});
+
+// ─────────────────────────────────────────────────────────────
+// 全域中介軟體：安全標頭（所有回應都帶，不蓋掉 handler 已設的標頭）
+// ─────────────────────────────────────────────────────────────
+// CSP 注意：管理頁／設定頁用 cdnjs 的 Tailwind＋Font Awesome 樣式，
+// style-src／font-src 必須放行 https://cdnjs.cloudflare.com 才不會破版；
+// 腳本只有同源 inline 腳本，暫放行 'unsafe-inline'。
+const SECURITY_HEADERS = {
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
+    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+    "font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data:; " +
+    "connect-src 'self'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin'
+};
+
+app.use('*', async (c, next) => {
+  try {
+    await next();
+  } finally {
+    if (c.res) {
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+        if (!c.res.headers.has(name)) c.res.headers.set(name, value);
+      }
+    }
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// 全域中介軟體：寫入型 POST 的 Origin 檢查（防跨站寫入）
+// ─────────────────────────────────────────────────────────────
+// 只檢查有帶 Origin 的瀏覽器請求；無 Origin 的非瀏覽器呼叫放行。
+// /api/notify/* 用獨立 token 驗證、外部服務會跨站呼叫，排除在外。
+app.use('/api/*', async (c, next) => {
+  if (c.req.method === 'POST') {
+    const path = new URL(c.req.url).pathname;
+    if (!path.startsWith('/api/notify/')) {
+      const origin = c.req.header('Origin');
+      if (origin && origin !== new URL(c.req.url).origin) {
+        return c.json({ success: false, message: '跨站請求已拒絕' }, 403);
+      }
+    }
+  }
+  await next();
+});
+
+// ─────────────────────────────────────────────────────────────
+// 全域中介軟體：限流（固定窗 60 秒，計數存在 KV，測試清空 KV 即重置）
+// ─────────────────────────────────────────────────────────────
+async function limitOr429(c, scope, key, limit) {
+  const result = await checkRateLimit(c.env, scope, key, limit);
+  if (!result.allowed) return rateLimitResponse(result.retryAfter);
+  return null;
+}
+
+// 登入／OAuth 回呼：每 IP 10 次／分鐘（防暴力嘗試）
+app.use('/auth/login', async (c, next) => {
+  const blocked = await limitOr429(c, 'login', getClientIp(c.req.raw), 10);
+  if (blocked) return blocked;
+  await next();
+});
+app.use('/auth/callback', async (c, next) => {
+  const blocked = await limitOr429(c, 'login', getClientIp(c.req.raw), 10);
+  if (blocked) return blocked;
+  await next();
+});
+
+// 第三方通知：每 IP＋token 指紋 10 次／分鐘（token 本身已驗，限流只防灌爆）
+app.use('/api/notify/*', async (c, next) => {
+  const url = new URL(c.req.url);
+  const pathToken = url.pathname.split('/')[3] || '';
+  const headerToken = (c.req.header('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const queryToken = url.searchParams.get('token') || '';
+  const fingerprint = fingerprintToken(pathToken || headerToken || queryToken);
+  const blocked = await limitOr429(c, 'notify', `${getClientIp(c.req.raw)}:${fingerprint}`, 10);
+  if (blocked) return blocked;
   await next();
 });
 
