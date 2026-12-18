@@ -787,8 +787,13 @@
 
     // HTML 轉義，防止 XSS
     function escapeHtml(str) {
-      if (!str) return '';
+      if (str == null) return '';
       return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    // inline onclick 的 JS 字串參數：先 JS 跳脫再 HTML 跳脫，避免 id 含引號突破
+    function escapeJsArg(str) {
+      return escapeHtml(String(str == null ? '' : str).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
     }
 
     // 農曆轉換工具函數 - 前端版本
@@ -1824,15 +1829,15 @@ const lunarBiz = {
           '<td data-label="狀態" class="px-4 py-3"><div class="td-content-wrapper">' + statusHtml + '</div></td>' +
           '<td data-label="操作" class="px-4 py-3">' +
             '<div class="action-buttons-wrapper">' +
-              '<button class="edit btn-primary text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '"><i class="fas fa-edit mr-1"></i>編輯</button>' +
-              '<button class="clone btn-clone text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '" title="複製為新訂閱"><i class="fas fa-copy mr-1"></i>複製</button>' +
-              '<button class="view-history btn-history text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '" title="查看付款歷史"><i class="fas fa-history mr-1"></i>歷史</button>' +
-              '<button class="test-notify btn-info text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '"><i class="fas fa-paper-plane mr-1"></i>測試</button>' +
-              '<button class="renew-now btn-success text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '" title="立即續訂一個週期"><i class="fas fa-sync-alt mr-1"></i>續訂</button>' +
-              '<button class="delete btn-danger text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '"><i class="fas fa-trash-alt mr-1"></i>刪除</button>' +
+              '<button class="edit btn-primary text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '"><i class="fas fa-edit mr-1"></i>編輯</button>' +
+              '<button class="clone btn-clone text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '" title="複製為新訂閱"><i class="fas fa-copy mr-1"></i>複製</button>' +
+              '<button class="view-history btn-history text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '" title="查看付款歷史"><i class="fas fa-history mr-1"></i>歷史</button>' +
+              '<button class="test-notify btn-info text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '"><i class="fas fa-paper-plane mr-1"></i>測試</button>' +
+              '<button class="renew-now btn-success text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '" title="立即續訂一個週期"><i class="fas fa-sync-alt mr-1"></i>續訂</button>' +
+              '<button class="delete btn-danger text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '"><i class="fas fa-trash-alt mr-1"></i>刪除</button>' +
               (subscription.isActive
-                ? '<button class="toggle-status btn-warning text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '" data-action="deactivate"><i class="fas fa-pause-circle mr-1"></i>停用</button>'
-                : '<button class="toggle-status btn-success text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + subscription.id + '" data-action="activate"><i class="fas fa-play-circle mr-1"></i>啟用</button>') +
+                ? '<button class="toggle-status btn-warning text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '" data-action="deactivate"><i class="fas fa-pause-circle mr-1"></i>停用</button>'
+                : '<button class="toggle-status btn-success text-white px-2 py-1 rounded text-xs whitespace-nowrap" data-id="' + escapeHtml(subscription.id) + '" data-action="activate"><i class="fas fa-play-circle mr-1"></i>啟用</button>') +
             '</div>' +
           '</td>';
 
@@ -2287,12 +2292,12 @@ const lunarBiz = {
                                     <div class="text-lg font-bold text-gray-900">${getCurrencySymbol(payment.currency || subscription.currency)}${Number(payment.amount || 0).toFixed(2)}</div>
                                 </div>
                                 <div class="flex gap-1">
-                                    <button onclick="editPaymentRecord('${subscription.id}', '${payment.id}')"
+                                    <button onclick="editPaymentRecord('${escapeJsArg(subscription.id)}', '${escapeJsArg(payment.id)}')"
                                             class="text-blue-600 hover:text-blue-800 px-2 py-1"
                                             title="編輯">
                                         <i class="fas fa-edit"></i>
                                     </button>
-                                    <button onclick="deletePaymentRecord('${subscription.id}', '${payment.id}')"
+                                    <button onclick="deletePaymentRecord('${escapeJsArg(subscription.id)}', '${escapeJsArg(payment.id)}')"
                                             class="text-red-600 hover:text-red-800 px-2 py-1"
                                             title="刪除">
                                         <i class="fas fa-trash-alt"></i>
@@ -2436,8 +2441,8 @@ const lunarBiz = {
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">付款金額 (${payment.currency || subscription.currency || 'TWD'} ${getCurrencySymbol(payment.currency || subscription.currency || 'TWD')})</label>
-                            <input type="number" id="editPaymentAmount" value="${payment.amount}" step="0.01" min="0"
+                            <label class="block text-sm font-medium text-gray-700 mb-1">付款金額 (${escapeHtml(payment.currency || subscription.currency || 'TWD')} ${getCurrencySymbol(payment.currency || subscription.currency || 'TWD')})</label>
+                            <input type="number" id="editPaymentAmount" value="${Number(payment.amount) || 0}" step="0.01" min="0"
                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
                         </div>
 
@@ -3199,7 +3204,7 @@ const lunarBiz = {
       function renderItems(filter) {
         const filtered = filter ? options.filter(o => o.includes(filter)) : options;
         list.innerHTML = filtered.map(opt => 
-          '<div class="dropdown-item">' + opt + '</div>'
+          '<div class="dropdown-item">' + escapeHtml(opt) + '</div>'
         ).join('');
       }
       renderItems('');

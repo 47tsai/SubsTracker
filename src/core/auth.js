@@ -26,7 +26,8 @@ const CryptoJS = {
 
 async function generateJWT(username, secret) {
   const header = { alg: 'HS256', typ: 'JWT' };
-  const payload = { username, exp: Math.floor(Date.now() / 1000) + 86400 };
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { username, iat: now, exp: now + 86400 };
 
   const base64Header = btoa(JSON.stringify(header));
   const base64Payload = btoa(JSON.stringify(payload));
@@ -50,22 +51,26 @@ async function verifyJWT(token, secret) {
     }
 
     const [headerBase64, payloadBase64, signature] = parts;
+    // 驗 alg：只接受 HS256，拒絕 none／其他演算法混淆
+    const header = JSON.parse(atob(headerBase64));
+    if (!header || header.alg !== 'HS256' || (header.typ != null && header.typ !== 'JWT')) {
+      console.log('[JWT] 不支援的 alg/typ');
+      return null;
+    }
     const signatureInput = headerBase64 + '.' + payloadBase64;
     const expectedSignature = await CryptoJS.HmacSHA256(signatureInput, secret);
 
-    if (signature !== expectedSignature) {
+    if (!timingSafeEqual(signature, expectedSignature)) {
       console.log('[JWT] 簽章驗證失敗');
       return null;
     }
 
     const payload = JSON.parse(atob(payloadBase64));
-    // 必須驗證 exp，否則過期的 token 仍可能長期有效
-    if (payload.exp != null) {
-      const exp = Number(payload.exp);
-      if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) {
-        console.log('[JWT] Token 已過期');
-        return null;
-      }
+    // exp 必填：缺 exp 的 token 永不過期，一律拒絕
+    const exp = Number(payload.exp);
+    if (payload.exp == null || !Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) {
+      console.log('[JWT] Token 缺 exp 或已過期');
+      return null;
     }
     console.log('[JWT] 驗證成功，使用者：', payload.username);
     return payload;
@@ -75,4 +80,15 @@ async function verifyJWT(token, secret) {
   }
 }
 
-export { generateJWT, verifyJWT };
+/** 常數時間字串比較（長度不同也走完整迴圈，避免時序側信道） */
+function timingSafeEqual(a, b) {
+  const sa = String(a); const sb = String(b);
+  let diff = sa.length ^ sb.length;
+  const len = Math.max(sa.length, sb.length);
+  for (let i = 0; i < len; i++) {
+    diff |= (sa.charCodeAt(i % sa.length) || 0) ^ (sb.charCodeAt(i % sb.length) || 0);
+  }
+  return diff === 0;
+}
+
+export { generateJWT, verifyJWT, timingSafeEqual };

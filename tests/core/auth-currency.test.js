@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 // @ts-ignore
 import { env } from 'cloudflare:test';
 import { generateJWT, verifyJWT } from '../../src/core/auth.js';
-import { convertToTWD, getDynamicRates, calculateMonthlyExpense } from '../../src/core/currency.js';
+import { convertToTWD, getDynamicRates, getRatesInfo, calculateMonthlyExpense } from '../../src/core/currency.js';
 import { formatAmount } from '../../src/core/currency-format.js';
 
 async function clearKv() {
@@ -31,8 +31,8 @@ describe('convertToTWD', () => {
     expect(convertToTWD(14, 'USD', rates)).toBeCloseTo(450, 8);
   });
 
-  it('未知幣別不拋錯，回傳原金額', () => {
-    expect(convertToTWD(5, 'XYZ', rates)).toBe(5);
+  it('未知幣別不拋錯，回傳 null（缺匯率，不計入總額）', () => {
+    expect(convertToTWD(5, 'XYZ', rates)).toBeNull();
   });
 
   it('非正金額回傳 0', () => {
@@ -83,6 +83,61 @@ describe('calculateMonthlyExpense', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('calculateMonthlyExpense 缺匯率', () => {
+  it('缺匯率的付款不計入總額，並列出缺失幣別', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-15T12:00:00.000Z'));
+
+    const subscriptions = [{
+      currency: 'XYZ',
+      paymentHistory: [{ amount: 500, date: '2026-10-10T12:00:00.000Z' }]
+    }, {
+      currency: 'TWD',
+      paymentHistory: [{ amount: 100, date: '2026-10-10T12:00:00.000Z' }]
+    }];
+
+    try {
+      const result = calculateMonthlyExpense(subscriptions, 'Asia/Taipei', { TWD: 4.5 });
+      expect(result.amount).toBe(100);
+      expect(result.missingCurrencies).toEqual(['XYZ']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('getRatesInfo', () => {
+  it('API 失敗時回 fallback 並標 stale', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 500 }));
+    const info = await getRatesInfo(env);
+    expect(info.source).toBe('fallback');
+    expect(info.stale).toBe(true);
+    expect(info.fetchedAt).toBeNull();
+    expect(info.rates.CNY).toBe(1);
+  });
+
+  it('API 成功第一次回 live、第二次走 cache', async () => {
+    vi.stubGlobal('fetch', async () => ({
+      ok: true,
+      json: async () => ({ rates: { USD: 0.14 } })
+    }));
+    const live = await getRatesInfo(env);
+    expect(live.source).toBe('live');
+    expect(live.stale).toBe(false);
+    expect(live.rates.USD).toBe(0.14);
+
+    let called = 0;
+    vi.stubGlobal('fetch', async () => {
+      called++;
+      return { ok: true, json: async () => ({ rates: { USD: 0.2 } }) };
+    });
+    const cached = await getRatesInfo(env);
+    expect(called).toBe(0);
+    expect(cached.source).toBe('cache');
+    expect(cached.rates.USD).toBe(0.14);
   });
 });
 

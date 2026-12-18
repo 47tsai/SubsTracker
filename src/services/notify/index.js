@@ -34,11 +34,13 @@ export async function sendNotificationToAllChannels(
     }
   );
 
-  // 舊呼叫端預期的欄位名稱
+  // 舊呼叫端預期的欄位名稱；results 帶各管道的成功／錯誤明細，
+  // 呼叫端據此回報真實結果，不要只看 successCount。
   return {
     attempted: result.attempted,
     successCount: result.successCount,
     failedCount: result.failedCount,
+    results: result.results,
     channelResults: result.channelResults
   };
 }

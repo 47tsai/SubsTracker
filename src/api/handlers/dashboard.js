@@ -10,7 +10,7 @@
  */
 import { getAllSubscriptions } from '../../data/subscriptions.js';
 import {
-  getDynamicRates,
+  getRatesInfo,
   calculateMonthlyExpense,
   calculateYearlyExpense,
   getRecentPayments,
@@ -56,13 +56,22 @@ async function handleDashboardStats(env, config) {
       console.error('讀取排程日誌失敗:', error);
     }
 
-    const rates = await getDynamicRates(env);
+    const ratesInfo = await getRatesInfo(env);
+    const rates = ratesInfo.rates;
     const monthlyExpense = calculateMonthlyExpense(subscriptions, timezone, rates);
     const yearlyExpense = calculateYearlyExpense(subscriptions, timezone, rates);
     const recentPayments = getRecentPayments(subscriptions, timezone);
     const upcomingRenewals = getUpcomingRenewals(subscriptions, timezone);
     const expenseByType = getExpenseByType(subscriptions, timezone, rates);
     const expenseByCategory = getExpenseByCategory(subscriptions, timezone, rates);
+    // 缺匯率的幣別沒有計入上面的總額，在這裡一次說清楚；
+    // stale 為 true 代表現在用的是兜底舊匯率，不是即時匯率。
+    const missingCurrencies = [...new Set([
+      ...(monthlyExpense.missingCurrencies || []),
+      ...(yearlyExpense.missingCurrencies || []),
+      ...(expenseByType.missingCurrencies || []),
+      ...(expenseByCategory.missingCurrencies || [])
+    ])];
 
     const activeSubscriptions = subscriptions.filter((s) => s.isActive);
     const now = getCurrentTimeInTimezone(timezone);
@@ -89,6 +98,13 @@ async function handleDashboardStats(env, config) {
           expenseByCategory,
           schedulerStatus,
           schedulerStatusHistory,
+          /** 匯率來源與缺失幣別：stale 為 true 是兜底舊匯率；missingCurrencies 的幣別未計入總額 */
+          exchangeRates: {
+            source: ratesInfo.source,
+            fetchedAt: ratesInfo.fetchedAt,
+            stale: ratesInfo.stale,
+            missingCurrencies
+          },
           /** 使用者時區（前端可據此顯示） */
           timezone
         }

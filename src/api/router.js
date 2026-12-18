@@ -6,6 +6,7 @@ import { handleSubscriptions } from './handlers/subscriptions.js';
 import { getConfig } from '../data/config.js';
 import { handleTestNotification } from './handlers/test-notification.js';
 import { handleExtraRoutes } from "./handlers/extras.js";
+import { checkRateLimit, rateLimitResponse } from '../core/rate-limit.js';
 
 async function handleApiRequest(request, env) {
   const url = new URL(request.url);
@@ -58,6 +59,10 @@ async function handleApiRequest(request, env) {
     return handleExportBackup(request, env);
   }
   if (path === '/restore' && method === 'POST') {
+    // 還原是破壞性操作：每登入使用者 5 次／分鐘，超限回 429。
+    const userId = (user && (user.username || user.sub)) || 'unknown';
+    const restoreLimit = await checkRateLimit(env, 'restore', String(userId), 5);
+    if (!restoreLimit.allowed) return rateLimitResponse(restoreLimit.retryAfter);
     const { handleImportBackup } = await import('./handlers/backup.js');
     return handleImportBackup(request, env);
   }
