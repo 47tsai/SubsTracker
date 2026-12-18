@@ -1,0 +1,488 @@
+/* chi-system tokens.css — 生成物，DO NOT EDIT。
+ * 由 scripts/build-tokens.mjs 從 tokens/*.tokens.json 產生；手改會被 CI 擋下。
+ * DTCG 2025.10（Community Group Report，不是 W3C 正式標準）。
+ */
+:root {
+  --chi-advanced-chip-radius: 10px;
+  --chi-advanced-cut-corner: 14px;
+  --chi-advanced-dot-size: 8px;
+  --chi-advanced-favicon-radius: 11px;
+  --chi-advanced-favicon-size: 46px;
+  --chi-advanced-grid-card-radius: 16px;
+  --chi-advanced-hamburger-gap: 7px;
+  --chi-advanced-hamburger-height: 44px;
+  --chi-advanced-hamburger-line: 2.5px;
+  --chi-advanced-hamburger-width: 40px;
+  --chi-advanced-hidden-opacity: 0;
+  --chi-advanced-kbd-radius: 5px;
+  --chi-advanced-link-card-radius: 14px;
+  --chi-advanced-menu-link-size: 16px;
+  --chi-advanced-menu-radius: 14px;
+  --chi-advanced-no-width: 28px;
+  --chi-advanced-search-radius: 14px;
+  --chi-advanced-stat-radius: 12px;
+  --chi-advanced-thumb-height: 84px;
+  --chi-advanced-tile-size: 38px;
+  --chi-advanced-watermark-size: 190px;
+  --chi-advanced-watermark-stroke: 2px;
+  --chi-base-badge-dot-size: 6px;
+  --chi-base-badge-min-height: 24px;
+  --chi-base-border-accent-offset: -2px;
+  --chi-base-border-default-width: 1px;
+  --chi-base-border-indicator-width: 3px;
+  --chi-base-choice-checkmark-size: 14px;
+  --chi-base-choice-radio-checked-border-width: 5px;
+  --chi-base-choice-size: 18px;
+  --chi-base-dialog-inline-gutter: 32px;
+  --chi-base-dialog-max-width: 480px;
+  --chi-base-form-select-icon-padding: 36px;
+  --chi-base-form-textarea-min-height: 96px;
+  --chi-base-icon-lg: 24px;
+  --chi-base-icon-md: 20px;
+  --chi-base-icon-sm: 16px;
+  --chi-base-skeleton-min-height: 16px;
+  --chi-base-spinner-border-width: 3px;
+  --chi-base-spinner-duration: 800ms;
+  --chi-base-spinner-size: 24px;
+  --chi-base-state-description-max-width: 420px;
+  --chi-base-state-disabled-opacity: 0.5;
+  --chi-base-state-icon-size: 48px;
+  --chi-base-switch-height: 24px;
+  --chi-base-switch-thumb-inset: 3px;
+  --chi-base-switch-thumb-size: 18px;
+  --chi-base-switch-thumb-travel: 20px;
+  --chi-base-switch-width: 44px;
+  --chi-base-tabs-indicator-overlap: -1px;
+  --chi-base-tabs-indicator-width: 2px;
+  --chi-button-danger-background: #D73220;
+  --chi-button-danger-text: #FFFFFF;
+  --chi-button-ghost-background: #00000000;
+  --chi-button-ghost-text: #17202A;
+  --chi-button-primary-background: #2563EB;
+  --chi-button-primary-background-active: #1E40AF;
+  --chi-button-primary-background-hover: #1D4ED8;
+  --chi-button-primary-text: #FFFFFF;
+  --chi-button-secondary-background: #FFFFFF;
+  --chi-button-secondary-text: #17202A;
+  --chi-color-accent: #2563EB;
+  --chi-color-accent-active: #1E40AF;
+  --chi-color-accent-hover: #1D4ED8;
+  --chi-color-accent-tech: #2563EB;
+  --chi-color-backdrop: #00000080;
+  --chi-color-bg: #F6F8FA;
+  --chi-color-border-strong: #C6CDD6;
+  --chi-color-border-subtle: #E2E8EE;
+  --chi-color-brand: #4A88FC;
+  --chi-color-canvas: #F6F8FA;
+  --chi-color-danger: #D73220;
+  --chi-color-danger-bg: #FCEFED;
+  --chi-color-danger-strong: #B72A1B;
+  --chi-color-focus-ring: #2563EB;
+  --chi-color-gold: #8F5D00;
+  --chi-color-gradient-end: #A7FCFE;
+  --chi-color-gradient-mid: #B2A9FF;
+  --chi-color-gradient-start: #7BB1FF;
+  --chi-color-grid-line: #17202A0B;
+  --chi-color-info: #3B63FB;
+  --chi-color-info-bg: #EFF3FF;
+  --chi-color-info-strong: #3254D5;
+  --chi-color-line: #E2E8EE;
+  --chi-color-line-soft: #EDF1F5;
+  --chi-color-on-accent: #FFFFFF;
+  --chi-color-on-gradient: #14202A;
+  --chi-color-panel: #FFFFFF;
+  --chi-color-panel-muted: #F7F9FC;
+  --chi-color-panel-strong: #FFFFFF;
+  --chi-color-success: #05834E;
+  --chi-color-success-bg: #EBF5F1;
+  --chi-color-success-strong: #046F42;
+  --chi-color-surface: #FFFFFF;
+  --chi-color-surface-raised: #FFFFFF;
+  --chi-color-surface-sunken: #EDF1F5;
+  --chi-color-text: #17202A;
+  --chi-color-text-disabled: #9AA3AF;
+  --chi-color-text-faint: #626E7E;
+  --chi-color-text-muted: #5F6B7A;
+  --chi-color-text-primary: #17202A;
+  --chi-color-text-secondary: #4A5568;
+  --chi-color-warning: #9E6600;
+  --chi-color-warning-bg: #F7F3EB;
+  --chi-color-warning-strong: #865700;
+  --chi-color-watermark: #4A88FC21;
+  --chi-duration-base: 200ms;
+  --chi-duration-fast: 120ms;
+  --chi-duration-slow: 320ms;
+  --chi-focus-offset: 2px;
+  --chi-focus-width: 2px;
+  --chi-font-line-height-body: 25px;
+  --chi-font-line-height-body-small: 22px;
+  --chi-font-line-height-caption: 18px;
+  --chi-font-line-height-card-title: 24px;
+  --chi-font-line-height-code: 22px;
+  --chi-font-line-height-display: 73px;
+  --chi-font-line-height-label: 20px;
+  --chi-font-line-height-page-title: 50px;
+  --chi-font-line-height-section-title: 29px;
+  --chi-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, "Noto Sans Mono TC", monospace;
+  --chi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
+  --chi-font-size-body: 15px;
+  --chi-font-size-body-small: 14px;
+  --chi-font-size-caption: 12px;
+  --chi-font-size-card-title: 16px;
+  --chi-font-size-code: 14px;
+  --chi-font-size-display: 64px;
+  --chi-font-size-eyebrow: 11px;
+  --chi-font-size-hero-mobile: 42px;
+  --chi-font-size-label: 13px;
+  --chi-font-size-list: 14px;
+  --chi-font-size-page-title: 44px;
+  --chi-font-size-section-title: 21px;
+  --chi-font-size-stat: 34px;
+  --chi-font-size-stat-small: 28px;
+  --chi-font-size-tag: 12px;
+  --chi-font-tracking-display: 0.01em;
+  --chi-font-tracking-eyebrow: 0.42em;
+  --chi-font-tracking-kicker: 0.45em;
+  --chi-font-tracking-section: 0.02em;
+  --chi-font-tracking-stat-label: 0.3em;
+  --chi-font-tracking-tag: 0.12em;
+  --chi-font-weight-body: 400;
+  --chi-font-weight-card-title: 800;
+  --chi-font-weight-display: 900;
+  --chi-font-weight-eyebrow: 800;
+  --chi-font-weight-label: 700;
+  --chi-font-weight-page-title: 900;
+  --chi-font-weight-section-title: 900;
+  --chi-font-weight-stat: 900;
+  --chi-header-logo-size: 32px;
+  --chi-layout-content-max: 1080px;
+  --chi-layout-grid-size: 40px;
+  --chi-layout-header-height: 60px;
+  --chi-layout-hero-max: 28em;
+  --chi-layout-sidebar-collapsed-width: 72px;
+  --chi-layout-sidebar-width: 256px;
+  --chi-radius-card: 14px;
+  --chi-radius-full: 999px;
+  --chi-radius-grid: 16px;
+  --chi-radius-lg: 12px;
+  --chi-radius-md: 10px;
+  --chi-radius-overlay: 18px;
+  --chi-radius-panel: 12px;
+  --chi-radius-sm: 6px;
+  --chi-radius-tile: 10px;
+  --chi-radius-xl: 16px;
+  --chi-shadow-overlay: 0 24px 60px rgb(23 32 42 / 0.16);
+  --chi-shadow-overlay-dark: 0 24px 60px rgb(0 0 0 / 0.45);
+  --chi-shadow-overlay-light: 0 24px 60px rgb(23 32 42 / 0.16);
+  --chi-shadow-raised: 0 14px 34px rgb(23 32 42 / 0.08);
+  --chi-shadow-raised-dark: 0 18px 44px rgb(0 0 0 / 0.4);
+  --chi-shadow-raised-light: 0 14px 34px rgb(23 32 42 / 0.08);
+  --chi-shadow-whisper: none;
+  --chi-shadow-whisper-dark: none;
+  --chi-shadow-whisper-light: none;
+  --chi-sidebar-active-indicator-width: 3px;
+  --chi-sidebar-background: #FFFFFF;
+  --chi-sidebar-logo-size: 32px;
+  --chi-sidebar-scrim-opacity: 0.6;
+  --chi-sidebar-text-active: #2563EB;
+  --chi-size-control: 40px;
+  --chi-size-control-compact: 36px;
+  --chi-size-list-row: 48px;
+  --chi-size-list-row-compact: 40px;
+  --chi-size-touch-min: 44px;
+  --chi-space-1: 4px;
+  --chi-space-2: 8px;
+  --chi-space-3: 12px;
+  --chi-space-4: 16px;
+  --chi-space-5: 24px;
+  --chi-space-6: 32px;
+  --chi-space-7: 48px;
+  --chi-space-8: 64px;
+  --chi-space-group: 24px;
+  --chi-space-inline: 8px;
+  --chi-space-item: 16px;
+  --chi-space-section: 48px;
+}
+
+[data-chi-theme="dark"] {
+  --chi-button-danger-background: #FC432E;
+  --chi-button-danger-text: #141C24;
+  --chi-button-ghost-text: #FFFFFF;
+  --chi-button-primary-background: #6FD3F2;
+  --chi-button-primary-background-active: #4FC3E8;
+  --chi-button-primary-background-hover: #93E0F7;
+  --chi-button-primary-text: #14202A;
+  --chi-button-secondary-background: #1A222B;
+  --chi-button-secondary-text: #FFFFFF;
+  --chi-color-accent: #6B9BFF;
+  --chi-color-accent-active: #4A88FC;
+  --chi-color-accent-hover: #84ADFF;
+  --chi-color-accent-tech: #6FD3F2;
+  --chi-color-backdrop: #00000099;
+  --chi-color-bg: #141C24;
+  --chi-color-border-strong: #3E4C59;
+  --chi-color-border-subtle: #2B3641;
+  --chi-color-canvas: #141C24;
+  --chi-color-danger: #FC432E;
+  --chi-color-danger-bg: #2A1A1B;
+  --chi-color-danger-strong: #FC432E;
+  --chi-color-focus-ring: #6B9BFF;
+  --chi-color-gold: #E8C476;
+  --chi-color-grid-line: #FFFFFF0A;
+  --chi-color-info: #5681FF;
+  --chi-color-info-bg: #1A2030;
+  --chi-color-info-strong: #5681FF;
+  --chi-color-line: #2B3641;
+  --chi-color-line-soft: #10161D;
+  --chi-color-on-accent: #141C24;
+  --chi-color-panel: #1A222B;
+  --chi-color-panel-muted: #1A222B;
+  --chi-color-panel-strong: #12181F;
+  --chi-color-success: #099D59;
+  --chi-color-success-bg: #12231F;
+  --chi-color-success-strong: #099D59;
+  --chi-color-surface: #1A222B;
+  --chi-color-surface-raised: #1B232C;
+  --chi-color-surface-sunken: #10161D;
+  --chi-color-text: #FFFFFF;
+  --chi-color-text-disabled: #6E7B88;
+  --chi-color-text-faint: #8FA1AF;
+  --chi-color-text-muted: #9DB0BF;
+  --chi-color-text-primary: #FFFFFF;
+  --chi-color-text-secondary: #C7D2DC;
+  --chi-color-warning: #BA7C00;
+  --chi-color-warning-bg: #241F16;
+  --chi-color-warning-strong: #BA7C00;
+  --chi-color-watermark: #FFFFFF14;
+  --chi-shadow-overlay: 0 24px 60px rgb(0 0 0 / 0.45);
+  --chi-shadow-raised: 0 18px 44px rgb(0 0 0 / 0.4);
+  --chi-sidebar-background: #12181F;
+  --chi-sidebar-text-active: #6B9BFF;
+}
+
+[data-chi-brand="auth"] {
+  --chi-color-brand: #175DDC;
+}
+
+[data-chi-brand="chi"] {
+  --chi-color-brand: #4A88FC;
+}
+
+[data-chi-brand="fg"] {
+  --chi-color-brand: #FF9A00;
+}
+
+[data-chi-brand="h"] {
+  --chi-color-brand: #FF61F6;
+}
+
+[data-chi-brand="merch"] {
+  --chi-color-brand: #584CCC;
+}
+
+[data-chi-brand="nav"] {
+  --chi-color-brand: #008CAD;
+}
+
+[data-chi-brand="status"] {
+  --chi-color-brand: #8CDC47;
+}
+
+[data-chi-brand="auth"]:not([data-chi-theme="dark"]) {
+  --chi-button-primary-background: #175DDC;
+  --chi-button-primary-background-active: #10419A;
+  --chi-button-primary-background-hover: #144FBB;
+  --chi-color-accent: #175DDC;
+  --chi-color-accent-active: #144FBB;
+  --chi-color-accent-hover: #144FBB;
+  --chi-color-accent-tech: #175DDC;
+  --chi-color-focus-ring: #175DDC;
+  --chi-color-watermark: #175DDC21;
+  --chi-sidebar-text-active: #175DDC;
+}
+
+[data-chi-theme="dark"][data-chi-brand="auth"] {
+  --chi-button-primary-background: #749EEA;
+  --chi-button-primary-background-active: #5D8EE7;
+  --chi-button-primary-background-hover: #97B6EF;
+  --chi-color-accent: #749EEA;
+  --chi-color-accent-active: #5D8EE7;
+  --chi-color-accent-hover: #97B6EF;
+  --chi-color-accent-tech: #749EEA;
+  --chi-color-focus-ring: #749EEA;
+  --chi-sidebar-text-active: #749EEA;
+}
+
+[data-chi-brand="chi"]:not([data-chi-theme="dark"]) {
+  --chi-color-accent-tech: #2563EB;
+  --chi-color-watermark: #4A88FC21;
+}
+
+[data-chi-theme="dark"][data-chi-brand="chi"] {
+  --chi-button-primary-background: #6B9BFF;
+  --chi-button-primary-background-active: #4A88FC;
+  --chi-button-primary-background-hover: #84ADFF;
+  --chi-color-accent-tech: #6B9BFF;
+}
+
+[data-chi-brand="fg"]:not([data-chi-theme="dark"]) {
+  --chi-button-primary-background: #8F5600;
+  --chi-button-primary-background-active: #663D00;
+  --chi-button-primary-background-hover: #7A4900;
+  --chi-color-accent: #8F5600;
+  --chi-color-accent-active: #7A4900;
+  --chi-color-accent-hover: #7A4900;
+  --chi-color-accent-tech: #8F5600;
+  --chi-color-focus-ring: #B86E00;
+  --chi-color-watermark: #FF9A0021;
+  --chi-sidebar-text-active: #8F5600;
+}
+
+[data-chi-theme="dark"][data-chi-brand="fg"] {
+  --chi-button-primary-background: #FFB84D;
+  --chi-button-primary-background-active: #FF9900;
+  --chi-button-primary-background-hover: #FFCC80;
+  --chi-color-accent: #FFB84D;
+  --chi-color-accent-active: #FF9900;
+  --chi-color-accent-hover: #FFCC80;
+  --chi-color-accent-tech: #FFB84D;
+  --chi-color-focus-ring: #FFB84D;
+  --chi-sidebar-text-active: #FFB84D;
+}
+
+[data-chi-brand="h"]:not([data-chi-theme="dark"]) {
+  --chi-button-primary-background: #BD00B2;
+  --chi-button-primary-background-active: #94008C;
+  --chi-button-primary-background-hover: #A9009F;
+  --chi-color-accent: #BD00B2;
+  --chi-color-accent-active: #A9009F;
+  --chi-color-accent-hover: #A9009F;
+  --chi-color-accent-tech: #BD00B2;
+  --chi-color-focus-ring: #E600D8;
+  --chi-color-watermark: #FF61F621;
+  --chi-sidebar-text-active: #BD00B2;
+}
+
+[data-chi-theme="dark"][data-chi-brand="h"] {
+  --chi-button-primary-background: #FF6EF7;
+  --chi-button-primary-background-active: #FF61F6;
+  --chi-button-primary-background-hover: #FF97F9;
+  --chi-color-accent: #FF6EF7;
+  --chi-color-accent-active: #FF61F6;
+  --chi-color-accent-hover: #FF97F9;
+  --chi-color-accent-tech: #FF6EF7;
+  --chi-color-focus-ring: #FF6EF7;
+  --chi-sidebar-text-active: #FF6EF7;
+}
+
+[data-chi-brand="merch"]:not([data-chi-theme="dark"]) {
+  --chi-button-primary-background: #584CCC;
+  --chi-button-primary-background-active: #4235BA;
+  --chi-button-primary-background-hover: #493CC7;
+  --chi-color-accent: #584CCC;
+  --chi-color-accent-active: #493CC7;
+  --chi-color-accent-hover: #493CC7;
+  --chi-color-accent-tech: #584CCC;
+  --chi-color-focus-ring: #584CCC;
+  --chi-color-watermark: #584CCC21;
+  --chi-sidebar-text-active: #584CCC;
+}
+
+[data-chi-theme="dark"][data-chi-brand="merch"] {
+  --chi-button-primary-background: #A8A2E4;
+  --chi-button-primary-background-active: #928ADD;
+  --chi-button-primary-background-hover: #C6C2ED;
+  --chi-color-accent: #A8A2E4;
+  --chi-color-accent-active: #928ADD;
+  --chi-color-accent-hover: #C6C2ED;
+  --chi-color-accent-tech: #A8A2E4;
+  --chi-color-focus-ring: #A8A2E4;
+  --chi-sidebar-text-active: #A8A2E4;
+}
+
+[data-chi-brand="nav"]:not([data-chi-theme="dark"]) {
+  --chi-button-primary-background: #006E87;
+  --chi-button-primary-background-active: #004A5E;
+  --chi-button-primary-background-hover: #005A6E;
+  --chi-color-accent: #006E87;
+  --chi-color-accent-active: #005A6E;
+  --chi-color-accent-hover: #005A6E;
+  --chi-color-accent-tech: #006E87;
+  --chi-color-focus-ring: #008CAD;
+  --chi-color-watermark: #008CAD21;
+  --chi-sidebar-text-active: #006E87;
+}
+
+[data-chi-theme="dark"][data-chi-brand="nav"] {
+  --chi-button-primary-background: #35BDD8;
+  --chi-button-primary-background-active: #2AA9C2;
+  --chi-button-primary-background-hover: #7DD3E8;
+  --chi-color-accent: #35BDD8;
+  --chi-color-accent-active: #2AA9C2;
+  --chi-color-accent-hover: #7DD3E8;
+  --chi-color-accent-tech: #35BDD8;
+  --chi-color-focus-ring: #35BDD8;
+  --chi-sidebar-text-active: #35BDD8;
+}
+
+[data-chi-brand="status"]:not([data-chi-theme="dark"]) {
+  --chi-button-primary-background: #46731C;
+  --chi-button-primary-background-active: #355A0F;
+  --chi-button-primary-background-hover: #3F6B12;
+  --chi-color-accent: #46731C;
+  --chi-color-accent-active: #3F6B12;
+  --chi-color-accent-hover: #3F6B12;
+  --chi-color-accent-tech: #46731C;
+  --chi-color-focus-ring: #52921C;
+  --chi-color-watermark: #8CDC4721;
+  --chi-sidebar-text-active: #46731C;
+}
+
+[data-chi-theme="dark"][data-chi-brand="status"] {
+  --chi-button-primary-background: #A8E063;
+  --chi-button-primary-background-active: #8CDC47;
+  --chi-button-primary-background-hover: #BBE785;
+  --chi-color-accent: #A8E063;
+  --chi-color-accent-active: #8CDC47;
+  --chi-color-accent-hover: #BBE785;
+  --chi-color-accent-tech: #A8E063;
+  --chi-color-focus-ring: #A8E063;
+  --chi-sidebar-text-active: #A8E063;
+}
+
+/* 相容別名（舊寫法沿用，見 components/base/base.css 檔頭） */
+:root {
+  --chi-line-height-body: var(--chi-font-line-height-body);
+  --chi-line-height-body-small: var(--chi-font-line-height-body-small);
+  --chi-line-height-caption: var(--chi-font-line-height-caption);
+  --chi-line-height-card-title: var(--chi-font-line-height-card-title);
+  --chi-line-height-label: var(--chi-font-line-height-label);
+  --chi-line-height-page-title: var(--chi-font-line-height-page-title);
+  --chi-line-height-section-title: var(--chi-font-line-height-section-title);
+  --chi-duration: var(--chi-duration-base);
+}
+
+[data-chi-density="compact"] {
+  --chi-space-section: 32px;
+  --chi-space-group: 16px;
+  --chi-space-item: 12px;
+  --chi-size-control: var(--chi-size-control-compact);
+  --chi-size-list-row: var(--chi-size-list-row-compact);
+}
+
+[data-chi-density="showcase"] {
+  --chi-space-section: 64px;
+  --chi-font-size-page-title: var(--chi-font-size-display);
+}
+
+[data-chi-density="tool"] {
+  --chi-space-section: 40px;
+  --chi-font-size-page-title: 44px;
+}
+
+[data-chi-density="data"] {
+  --chi-space-section: 32px;
+  --chi-space-group: 16px;
+  --chi-font-size-page-title: 36px;
+  --chi-size-list-row: var(--chi-size-list-row-compact);
+}

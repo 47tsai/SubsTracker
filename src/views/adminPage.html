@@ -436,9 +436,8 @@
   
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-      <div>
+      <div class="flex-shrink-0">
         <h2 class="text-2xl font-bold text-gray-800">訂閱清單</h2>
-        <p class="text-sm text-gray-500 mt-1">使用搜尋與分類快速定位訂閱，開啟農曆顯示可同步查看農曆日期</p>
       </div>
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 w-full">
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:flex-1 lg:max-w-2xl">
@@ -719,10 +718,8 @@
             <!-- 規則行由 JS 注入 -->
           </div>
           <p class="mt-2 text-xs text-gray-500 leading-relaxed">
-            <strong class="text-gray-600">觸發規則（精確比對）：</strong>
-            「到期前 N 天」僅在剩餘天數<strong>正好等於 N</strong> 時傳送一次，不會在第 N-1…1 天自動連發。
-            若希望 7/3/1 天都提醒，請新增多條規則（可用上方預設）。
-            類型：到期前＝精確日期／小時；到期當天；到期後 = 每 X 小時重複直到續費/手動確認。
+            「到期前 N 天」只在剩餘天數正好等於 N 時傳送一次；要多天提醒請新增多條規則（可用上方預設）。
+            到期後規則每 X 小時重複，直到續費或手動確認。
           </p>
           <!-- 備援欄位：舊版排程器路徑需要這兩個值；當 reminderRules 為空時仍生效 -->
           <input type="hidden" id="reminderUnit" value="day">
