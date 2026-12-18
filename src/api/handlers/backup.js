@@ -162,14 +162,38 @@ function validateSubscriptionEntry(sub, index) {
   if (!sub.expiryDate || Number.isNaN(new Date(sub.expiryDate).getTime())) {
     return `subscriptions[${index}] 缺少有效的到期日期 expiryDate`;
   }
-  // 週期／金額／幣別不合法，整筆備份拒絕（不要只跳過其中幾筆，
-  // 否則還原後資料一半新一半舊，更難發現）。
+  // 週期／金額／幣別不合法的條目由 validateBackup 逐筆略過並回報，
+  // 不再整份備份拒絕（舊備份有一筆髒資料就全還原不了）。
   // 金額 null 是合法的（免費／未知），只驗「有填的數字」。
   const inputError = validateSubscriptionInput(sub);
   if (inputError) {
     return `subscriptions[${index}] ${inputError}`;
   }
   return null;
+}
+
+/**
+ * 舊備份常見的「髒但可救」格式先正規化，不要整筆拒絕：
+ * 金額／週期數是數字字串、幣別小寫、週期單位大小寫混雜、id 是數字。
+ * 救不回來的條目逐筆略過並回報清單，其餘照常還原。
+ * @param {any} sub
+ * @returns {any}
+ */
+function sanitizeSubscriptionEntry(sub) {
+  if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return sub;
+  const out = { ...sub };
+  if (typeof out.id === 'number' && Number.isFinite(out.id)) out.id = String(out.id);
+  if (typeof out.id === 'string') out.id = out.id.trim();
+  if (typeof out.name === 'string') out.name = out.name.trim();
+  if (typeof out.amount === 'string') {
+    out.amount = out.amount.trim() === '' ? null : Number(out.amount);
+  }
+  if (typeof out.periodValue === 'string' && out.periodValue.trim() !== '') {
+    out.periodValue = Number(out.periodValue);
+  }
+  if (typeof out.periodUnit === 'string') out.periodUnit = out.periodUnit.trim().toLowerCase();
+  if (typeof out.currency === 'string') out.currency = out.currency.trim().toUpperCase();
+  return out;
 }
 
 function validateBackup(raw) {
@@ -185,14 +209,28 @@ function validateBackup(raw) {
   if (!Array.isArray(raw.subscriptions)) {
     return { ok: false, message: '備份缺少 subscriptions 陣列' };
   }
-  for (let i = 0; i < raw.subscriptions.length; i++) {
-    const err = validateSubscriptionEntry(raw.subscriptions[i], i);
-    if (err) return { ok: false, message: err };
-  }
   if (raw.reminderRules != null && typeof raw.reminderRules !== 'object') {
     return { ok: false, message: 'reminderRules 必須是物件' };
   }
-  return { ok: true, backup: raw };
+  // 逐筆驗證：壞條目略過並列清單，不要一筆髒資料擋掉整份舊備份。
+  const valid = [];
+  const skipped = [];
+  const seenIds = new Set();
+  for (let i = 0; i < raw.subscriptions.length; i++) {
+    const entry = sanitizeSubscriptionEntry(raw.subscriptions[i]);
+    const err = validateSubscriptionEntry(entry, i);
+    if (err) {
+      skipped.push({ index: i, id: entry && entry.id ? String(entry.id) : null, message: err });
+      continue;
+    }
+    if (seenIds.has(entry.id)) {
+      skipped.push({ index: i, id: entry.id, message: `subscriptions[${i}] id 與前面重複，已略過` });
+      continue;
+    }
+    seenIds.add(entry.id);
+    valid.push(entry);
+  }
+  return { ok: true, backup: { ...raw, subscriptions: valid }, skipped };
 }
 
 /**
@@ -345,6 +383,28 @@ export async function handleImportBackup(request, env) {
       return json({ success: false, message: /** @type {any} */ (validated).message }, 400);
     }
     const backup = /** @type {any} */ (validated).backup;
+    const skipped = /** @type {any} */ (validated).skipped || [];
+    if (backup.subscriptions.length === 0 && skipped.length > 0) {
+      return json(
+        { success: false, message: '備份裡沒有可還原的訂閱（全部條目都不合法）', skipped },
+        400
+      );
+    }
+    // 覆寫模式有壞條目時預設不動手：覆寫會先刪現有資料，
+    // 略過的條目等於遺失。要嘛先修備份，要嘛明確 allowPartial 才部分還原
+    // （還原前快照仍會保留，可手動救回）。
+    if (mode === 'replace' && skipped.length > 0 && !(body && body.allowPartial)) {
+      return json(
+        {
+          success: false,
+          message:
+            `覆寫模式發現 ${skipped.length} 筆不合法條目，已取消還原以免遺失資料。` +
+            '請修正備份後重試、改用合併模式，或確認略過這些條目後以 allowPartial 還原。',
+          skipped
+        },
+        400
+      );
+    }
 
     // 先寫入訂閱與規則，再寫入設定，避免設定已更新但資料不完整
     const incomingSubs = backup.subscriptions.filter((s) => s && typeof s.id === 'string' && s.id);
@@ -440,14 +500,18 @@ export async function handleImportBackup(request, env) {
 
     return json({
       success: true,
-      message: `還原完成（模式：${mode === 'replace' ? '覆寫' : '合併'}）`,
+      message:
+        `還原完成（模式：${mode === 'replace' ? '覆寫' : '合併'}）` +
+        (skipped.length ? `，略過 ${skipped.length} 筆不合法條目` : ''),
       snapshotKey,
+      skipped,
       stats: {
         subscriptions: importedSubs,
         reminderRules: importedRules,
         categories: Array.isArray(backup.categories) ? backup.categories.length : 0,
         configRestored: !!backup.config,
-        secretsApplied: includeSecrets
+        secretsApplied: includeSecrets,
+        skipped: skipped.length
       }
     });
   } catch (error) {

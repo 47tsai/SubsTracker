@@ -64,7 +64,12 @@ async function getConfig(env) {
     await env.SUBSCRIPTIONS_KV.put('config', JSON.stringify(config));
   }
 
-  let jwtSecret = config.JWT_SECRET;
+  // JWT_SECRET 優先讀 Worker Secret（env.JWT_SECRET）：設了就不再把密鑰
+  // 寫進 KV config。未設時維持舊行為（KV 內既有值／自動產生）相容現有部署。
+  // 遷移：wrangler secret put JWT_SECRET 後，KV 內舊值即不再被使用，
+  // 可自行從 KV config 移除；換 secret 會讓現有 session 失效需重登。
+  const envSecret = typeof env.JWT_SECRET === 'string' && env.JWT_SECRET.trim() ? env.JWT_SECRET : null;
+  let jwtSecret = envSecret || config.JWT_SECRET;
   if (!jwtSecret) {
     console.log('[設定] 產生新的 JWT 密鑰');
     jwtSecret = crypto.randomUUID();
@@ -80,7 +85,12 @@ async function getConfig(env) {
 }
 
 async function setConfig(env, config) {
-  await putKVJson(env, 'config', config);
+  const toStore = { ...config };
+  // 已改用 Worker Secret 時，絕不把 secret 值寫回 KV
+  if (typeof env.JWT_SECRET === 'string' && env.JWT_SECRET.trim()) {
+    delete toStore.JWT_SECRET;
+  }
+  await putKVJson(env, 'config', toStore);
 }
 
 export {

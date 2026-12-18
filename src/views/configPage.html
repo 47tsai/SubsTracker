@@ -1684,7 +1684,7 @@
 
         preview.innerHTML =
           '<div class="text-gray-800">' + statusHtml + '</div>'
-          + '<div class="text-xs text-gray-500 mt-2">時區代碼：' + tz + ' · 預覽僅反映輸入框內容，儲存後排程器才會使用伺服器上的設定值。</div>';
+          + '<div class="text-xs text-gray-500 mt-2">時區代碼：' + escapeHtml(tz) + ' · 預覽僅反映輸入框內容，儲存後排程器才會使用伺服器上的設定值。</div>';
       }
 
       window.__refreshNotificationHoursPreview = update;
@@ -1695,6 +1695,12 @@
       setTimeout(update, 200);
       setInterval(update, 30000);
     })();
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
 
     // ───────────────────────────────────────────────────────
     // 備份匯出 / 匯入還原
@@ -1775,14 +1781,21 @@
           });
           const result = await res.json().catch(() => ({}));
           if (!res.ok || !result.success) {
-            throw new Error(result.message || ('HTTP ' + res.status));
+            const skipped = Array.isArray(result.skipped) && result.skipped.length
+              ? '；略過 ' + result.skipped.length + ' 筆：' + result.skipped.map(x => x.message).join('、')
+              : '';
+            throw new Error((result.message || ('HTTP ' + res.status)) + skipped);
           }
           const stats = result.stats || {};
+          const skipped = Array.isArray(result.skipped) ? result.skipped : [];
           showToast(
             '還原成功：訂閱 ' + (stats.subscriptions || 0) +
-            ' 條，規則 ' + (stats.reminderRules || 0) + ' 條',
-            'success',
-            5000
+            ' 條，規則 ' + (stats.reminderRules || 0) + ' 條' +
+            (skipped.length
+              ? '；略過 ' + skipped.length + ' 筆壞資料：' + skipped.map(x => x.message).join('、')
+              : ''),
+            skipped.length ? 'warning' : 'success',
+            skipped.length ? 10000 : 5000
           );
           // 重新載入設定表單
           if (typeof loadConfig === 'function') {
