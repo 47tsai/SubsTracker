@@ -150,7 +150,6 @@
               <option value="dark">🌙 深色模式</option>
               <option value="system">🖥️ 跟隨系統</option>
             </select>
-            <p class="mt-1 text-sm text-gray-500">選擇系統的外觀風格</p>
           </div>
           
           <div class="mb-6">
@@ -158,7 +157,6 @@
               <input type="checkbox" id="showLunarGlobal" class="form-checkbox h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" checked>
               <span class="ml-2 text-sm text-gray-700">在通知中顯示農曆日期</span>
             </label>
-            <p class="mt-1 text-sm text-gray-500">控制是否在通知訊息中包含農曆日期資訊</p>
           </div>
         </div>
 
@@ -191,7 +189,7 @@
               <option value="Pacific/Auckland">奧克蘭時間（UTC+12）</option>
             </optgroup>
           </select>
-            <p class="mt-1 text-sm text-gray-500">所有時間相關的判斷（通知時段、剩餘天數、日期顯示）都按此時區計算。台灣使用者通常可選 <code>Asia/Taipei</code>（台北時間）；其他地區請依所在地選擇時區。</p>
+            <p class="mt-1 text-sm text-gray-500">通知時段、剩餘天數與日期顯示都按此時區計算。</p>
           </div>
         </div>
 
@@ -206,21 +204,8 @@
               </label>
               <input type="text" id="notificationHours" placeholder="例如：8 或 08, 12, 20；留空或 * = 每小時都可傳送"
                 class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-              <p class="mt-1 text-sm text-gray-500">
-                填入 0–23 的整點（可多個，逗號分隔）。系統每小時檢查一次：只有「目前這個整點」落在清單中才會傳送提醒。
-                <strong>留空或填 *</strong> 表示每個整點都允許傳送。
-                多個小時只是允許傳送的時間範圍；同一訂閱的同一日級規則當天成功傳送後不會再次傳送。
-              </p>
+              <p class="mt-1 text-sm text-gray-500">填 0–23 的整點（逗號分隔）；留空或填 * 表示每小時都可傳送。</p>
               <div id="tzWindowPreview" class="mt-2 p-3 rounded-md border border-gray-200 bg-gray-50 text-sm leading-relaxed"></div>
-            </div>
-            <div class="bg-blue-50 border border-blue-200 rounded-md p-3 text-sm text-blue-900">
-              <p class="font-semibold mb-1"><i class="fas fa-lightbulb mr-1"></i>該如何理解？</p>
-              <ul class="list-disc pl-5 space-y-1">
-                <li>所選的<strong>時區</strong>決定「現在幾點」——台灣使用者通常可選 <b>Asia/Taipei（台北時間）</b>。</li>
-                <li>填入 <code>08</code> = 只在<strong>所選時區早上 8 點那一小時</strong>傳送（約 8:00–8:59）。</li>
-                <li>現在若是 19 點，填了 08，則<strong>不會傳送</strong>，執行紀錄會顯示「不在允許傳送的時段」——這是正常的。</li>
-                <li>改完後請點「儲存設定」才會生效；下方預覽會依據輸入框內容進行即時判斷。</li>
-              </ul>
             </div>
           </div>
           <div class="mb-6">
@@ -711,7 +696,6 @@
           <i class="fas fa-file-export text-indigo-500 mr-2"></i>資料備份與還原
         </h3>
         <p class="text-sm text-gray-500 mb-4">
-          匯出系統設定、訂閱清單與提醒規則，便於換帳號部署或升級遷移。
           預設匯出<strong>不含</strong> Bot Token / API Key 等金鑰；需要時可勾選「包含敏感設定」。
         </p>
 

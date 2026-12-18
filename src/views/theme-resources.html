@@ -1,3 +1,10 @@
+<!-- chi-system v2.0.0（釘 cafb978）：vendored 於 public/chi-system/，勿直接改該目錄檔案。
+     主題橋接：舊 key themeMode 先遷移到 chi-theme-mode 再載入 theme.js；
+     html.dark 與 data-chi-theme 由下方 script 雙向同步，config 的 THEME_MODE 不變。 -->
+<script>try{if(!localStorage.getItem('chi-theme-mode')){var m=localStorage.getItem('themeMode');if(m==='light'||m==='dark'||m==='system')localStorage.setItem('chi-theme-mode',m);}}catch(e){}</script>
+<script src="/chi-system/theme.js?v=cafb978"></script>
+<link rel="stylesheet" href="/chi-system/tokens.css?v=cafb978">
+<link rel="stylesheet" href="/chi-system/components.css?v=cafb978">
 
 <style>
   /* === 全域深色模式核心變數與覆寫 === */
@@ -117,28 +124,118 @@
     }
   }
 </style>
+<style>
+  /* === chi-system v2 站內覆寫：SubsTracker 無註冊品牌色，保留 indigo 系 === */
+  :root {
+    --chi-color-brand: #6366f1;
+    --chi-color-accent: #4f46e5;
+    --chi-color-accent-hover: #4338ca;
+    --chi-color-accent-active: #3730a3;
+    --chi-color-accent-tech: #6366f1;
+    --chi-color-focus-ring: #4f46e5;
+    --chi-color-gradient-start: #6366f1;
+    --chi-color-gradient-mid: #8b5cf6;
+    --chi-color-gradient-end: #a78bfa;
+    --chi-color-watermark: rgba(99, 102, 241, 0.13);
+    --chi-button-primary-background: #4f46e5;
+    --chi-button-primary-background-hover: #4338ca;
+    --chi-button-primary-background-active: #3730a3;
+  }
+  html[data-chi-theme="dark"] {
+    --chi-color-brand: #818cf8;
+    --chi-color-accent: #a5b4fc;
+    --chi-color-accent-hover: #c7d2fe;
+    --chi-color-accent-active: #c7d2fe;
+    --chi-color-accent-tech: #818cf8;
+    --chi-color-focus-ring: #a5b4fc;
+    --chi-color-gradient-start: #818cf8;
+    --chi-color-gradient-mid: #a78bfa;
+    --chi-color-gradient-end: #c4b5fd;
+    --chi-color-watermark: rgba(165, 180, 252, 0.14);
+    --chi-button-primary-background: #4f46e5;
+    --chi-button-primary-background-hover: #6366f1;
+    --chi-button-primary-background-active: #4338ca;
+  }
+  /* 網格底 + 浮水印 C */
+  html body[class] {
+    background-color: var(--chi-color-canvas);
+    background-image:
+      linear-gradient(var(--chi-color-grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--chi-color-grid-line) 1px, transparent 1px);
+    background-size: var(--chi-layout-grid-size, 40px) var(--chi-layout-grid-size, 40px);
+    isolation: isolate;
+  }
+  html.dark body[class] { background-color: var(--chi-color-canvas) !important; }
+  html body::before {
+    content: "C";
+    position: fixed;
+    right: -34px;
+    bottom: -78px;
+    z-index: -1;
+    font-size: var(--chi-advanced-watermark-size, 190px);
+    font-weight: 800;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: var(--chi-advanced-watermark-stroke, 2px) var(--chi-color-watermark);
+    pointer-events: none;
+  }
+  /* hairline 卡片 */
+  html body .bg-white.rounded-lg,
+  html body .stat-card,
+  html body .login-card {
+    border: 1px solid var(--chi-color-line);
+    box-shadow: 0 1px 2px rgba(23, 32, 42, 0.05);
+  }
+  html body .login-card { color: var(--chi-color-text); }
+  html body .stat-card:hover { transform: none; box-shadow: 0 1px 2px rgba(23, 32, 42, 0.05); border-color: var(--chi-color-brand); }
+  /* 金色統計數字（成功／失敗等語意色不動） */
+  html body .stat-card-value,
+  html.dark body .stat-card-value,
+  html body #metricTotal { color: var(--chi-color-gold); }
+  /* 切角主按鈕 */
+  html body .btn-primary,
+  html body .auth-button {
+    background: var(--chi-button-primary-background);
+    border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - var(--chi-advanced-cut-corner, 14px)) 0, 100% var(--chi-advanced-cut-corner, 14px), 100% 100%, 0 100%);
+    box-shadow: none;
+  }
+  html body .btn-primary:hover,
+  html body .auth-button:hover { background: var(--chi-button-primary-background-hover); box-shadow: none; }
+  /* 導覽選中態：底線，不用圓角框 */
+  html body nav a.rounded-md { border-radius: 0; }
+  html body nav a.border-indigo-600 { border-color: var(--chi-color-accent); color: var(--chi-color-accent); }
+  /* 登入頁變數接到 chi token */
+  html:root { --page: var(--chi-color-canvas); --card: var(--chi-color-panel); --text: var(--chi-color-text); --muted: var(--chi-color-text-muted); --border: var(--chi-color-line); --accent: var(--chi-color-brand); --accent2: var(--chi-color-gradient-mid); }
+  html.dark { --page: var(--chi-color-canvas); --card: var(--chi-color-panel); --text: var(--chi-color-text); --muted: var(--chi-color-text-muted); --border: var(--chi-color-line); }
+</style>
+
 <script>
   (function() {
-    function applyTheme(mode) {
-      const html = document.documentElement;
-      const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      
-      if (mode === 'dark' || (mode === 'system' && isSystemDark)) {
-        html.classList.add('dark');
-      } else {
-        html.classList.remove('dark');
-      }
+    // chi-system theme.js 為主題唯一來源；此處只做舊介面橋接：
+    // html.dark（既有 Tailwind 深色覆寫）跟隨 data-chi-theme，
+    // 舊 key themeMode 與 config THEME_MODE 與 chi-theme-mode 保持一致。
+    function syncDarkClass() {
+      var dark = document.documentElement.getAttribute('data-chi-theme') === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
     }
-
-    const savedTheme = localStorage.getItem('themeMode') || 'system';
-    applyTheme(savedTheme);
-
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      const currentMode = localStorage.getItem('themeMode') || 'system';
-      if (currentMode === 'system') {
-        applyTheme('system');
-      }
+    syncDarkClass();
+    window.addEventListener('chi-theme-change', function(e) {
+      syncDarkClass();
+      try { localStorage.setItem('themeMode', e.detail.mode); } catch (err) {}
     });
+
+    window.updateAppTheme = function(mode) {
+      try { localStorage.setItem('themeMode', mode); } catch (err) {}
+      if (window.ChiTheme) {
+        window.ChiTheme.setMode(mode);
+      } else {
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.setAttribute('data-chi-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-chi-theme-mode', mode);
+      }
+    };
 
     window.addEventListener('load', async () => {
       if (window.location.pathname.startsWith('/admin')) {
@@ -146,18 +243,12 @@
           const res = await fetch('/api/config');
           const config = await res.json();
           if (config.THEME_MODE && config.THEME_MODE !== localStorage.getItem('themeMode')) {
-            localStorage.setItem('themeMode', config.THEME_MODE);
-            applyTheme(config.THEME_MODE);
+            window.updateAppTheme(config.THEME_MODE);
             const select = document.getElementById('themeModeSelect');
             if (select) select.value = config.THEME_MODE;
           }
         } catch(e) {}
       }
     });
-    
-    window.updateAppTheme = function(mode) {
-      localStorage.setItem('themeMode', mode);
-      applyTheme(mode);
-    };
   })();
 </script>
