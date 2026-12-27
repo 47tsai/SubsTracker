@@ -360,7 +360,7 @@ html.chi-sidebar-open body {
 }
 
 /* --- button/button.css --- */
-/* chi-system Button — 進階版切角形（規格 §4／§5.10）。只引 Token，不寫原始值。 */
+/* chi-system Button — 小圓角 6px（齊 2026-12-27 定案 E，取代切角形；規格 §4／§5.10）。只引 Token，不寫原始值。 */
 .chi-btn {
   display: inline-flex;
   align-items: center;
@@ -372,8 +372,7 @@ html.chi-sidebar-open body {
   font-weight: var(--chi-font-weight-card-title);
   line-height: var(--chi-font-line-height-body-small);
   border: var(--chi-base-border-default-width) solid var(--chi-color-border-subtle);
-  border-radius: 0;
-  clip-path: polygon(0 0, calc(100% - var(--chi-advanced-cut-corner)) 0, 100% var(--chi-advanced-cut-corner), 100% 100%, 0 100%);
+  border-radius: var(--chi-radius-sm);
   cursor: pointer;
   transition: filter var(--chi-duration-base);
 }
@@ -406,7 +405,6 @@ html.chi-sidebar-open body {
   background: var(--chi-button-ghost-background);
   color: var(--chi-button-ghost-text);
   border-color: transparent;
-  clip-path: none;
 }
 .chi-btn--danger {
   background: var(--chi-button-danger-background);
@@ -487,7 +485,7 @@ svg.chi-icon--lg {
 /* --- advanced/advanced.css --- */
 /* chi-system Advanced — 進階版設計語言（規格：docs/ADVANCED.md）。
  * miHoYo 科技感骨幹＋工具密度：網格底、巨大白字、淺藍點綴、菱形浮水印、
- * 切角按鈕、膠囊標籤、選中底線。只引 Token，不寫原始值。 */
+ * 小圓角按鈕、膠囊標籤、選中底線。只引 Token，不寫原始值。 */
 
 /* ---------- Hero 與母題 ---------- */
 .chi-hero {

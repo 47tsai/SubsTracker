@@ -60,10 +60,10 @@ describe('visible copy guard', () => {
 });
 
 describe('chi-system v2 integration', () => {
-  it('loads vendored chi-system assets pinned to cafb978', () => {
-    expect(themeResources).toContain('/chi-system/theme.js?v=cafb978');
-    expect(themeResources).toContain('/chi-system/tokens.css?v=cafb978');
-    expect(themeResources).toContain('/chi-system/components.css?v=cafb978');
+  it('loads vendored chi-system assets pinned to 9658866', () => {
+    expect(themeResources).toContain('/chi-system/theme.js?v=9658866');
+    expect(themeResources).toContain('/chi-system/tokens.css?v=9658866');
+    expect(themeResources).toContain('/chi-system/components.css?v=9658866');
   });
 
   it('bridges legacy themeMode / html.dark to chi-theme-mode', () => {

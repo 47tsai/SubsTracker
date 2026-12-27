@@ -1,10 +1,10 @@
-<!-- chi-system v2.0.0（釘 cafb978）：vendored 於 public/chi-system/，勿直接改該目錄檔案。
+<!-- chi-system v2.1.0（釘 9658866）：vendored 於 public/chi-system/，勿直接改該目錄檔案。
      主題橋接：舊 key themeMode 先遷移到 chi-theme-mode 再載入 theme.js；
      html.dark 與 data-chi-theme 由下方 script 雙向同步，config 的 THEME_MODE 不變。 -->
 <script>try{if(!localStorage.getItem('chi-theme-mode')){var m=localStorage.getItem('themeMode');if(m==='light'||m==='dark'||m==='system')localStorage.setItem('chi-theme-mode',m);}}catch(e){}</script>
-<script src="/chi-system/theme.js?v=cafb978"></script>
-<link rel="stylesheet" href="/chi-system/tokens.css?v=cafb978">
-<link rel="stylesheet" href="/chi-system/components.css?v=cafb978">
+<script src="/chi-system/theme.js?v=9658866"></script>
+<link rel="stylesheet" href="/chi-system/tokens.css?v=9658866">
+<link rel="stylesheet" href="/chi-system/components.css?v=9658866">
 
 <style>
   /* === 全域深色模式核心變數與覆寫 === */
@@ -192,18 +192,17 @@
   html body .stat-card-value,
   html.dark body .stat-card-value,
   html body #metricTotal { color: var(--chi-color-gold); }
-  /* 切角主按鈕 */
+  /* 小圓角主按鈕（齊 2026-12-27 定案 E） */
   html body .btn-primary,
   html body .auth-button {
     background: var(--chi-button-primary-background);
-    border-radius: 0;
-    clip-path: polygon(0 0, calc(100% - var(--chi-advanced-cut-corner, 14px)) 0, 100% var(--chi-advanced-cut-corner, 14px), 100% 100%, 0 100%);
+    border-radius: var(--chi-radius-sm);
     box-shadow: none;
   }
   html body .btn-primary:hover,
   html body .auth-button:hover { background: var(--chi-button-primary-background-hover); box-shadow: none; }
-  /* 導覽選中態：底線，不用圓角框 */
-  html body nav a.rounded-md { border-radius: 0; }
+  /* 導覽選中態：小圓角 6px 一致 */
+  html body nav a.rounded-md { border-radius: var(--chi-radius-sm); }
   html body nav a.border-indigo-600 { border-color: var(--chi-color-accent); color: var(--chi-color-accent); }
   /* 登入頁變數接到 chi token */
   html:root { --page: var(--chi-color-canvas); --card: var(--chi-color-panel); --text: var(--chi-color-text); --muted: var(--chi-color-text-muted); --border: var(--chi-color-line); --accent: var(--chi-color-brand); --accent2: var(--chi-color-gradient-mid); }

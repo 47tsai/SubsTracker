@@ -2,7 +2,7 @@
 
 - Version: **v2.0.0**
 - Source repository: https://github.com/47tsai/chi-system
-- Pinned source commit: `cafb978f97a9791f4354a9bcdce7fa287d0d0de8`
+- Pinned source commit: `96588668370639e6aac188c56e1ac86e94da2f2f`
 
 Vendored generated assets (copied verbatim from the CHI `dist/` directory at the
 pinned commit; do not edit them in this repository):
