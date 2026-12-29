@@ -207,6 +207,93 @@
   /* 登入頁變數接到 chi token */
   html:root { --page: var(--chi-color-canvas); --card: var(--chi-color-panel); --text: var(--chi-color-text); --muted: var(--chi-color-text-muted); --border: var(--chi-color-line); --accent: var(--chi-color-brand); --accent2: var(--chi-color-gradient-mid); }
   html.dark { --page: var(--chi-color-canvas); --card: var(--chi-color-panel); --text: var(--chi-color-text); --muted: var(--chi-color-text-muted); --border: var(--chi-color-line); }
+
+  /* === 去 AI 味改版（2026-12-29）：密度收緊、去漸層、圓角收斂 === */
+  /* 按鈕：實色、6px 小圓角（定案）、無浮起陰影；語意色與站色分離 */
+  html body .btn-primary, html body .btn-secondary, html body .btn-success,
+  html body .btn-warning, html body .btn-danger, html body .btn-info,
+  html body .btn-clone, html body .btn-history {
+    border-radius: 6px; box-shadow: none;
+  }
+  html body .btn-secondary { background: #6b7280; }
+  html body .btn-success { background: #05834e; }
+  html body .btn-warning { background: #9e6600; }
+  html body .btn-danger { background: #d73220; }
+  html body .btn-info { background: #2563eb; }
+  html body .btn-clone { background: #0d9488; }
+  html body .btn-history { background: #7c3aed; }
+  html body .btn-primary:hover, html body .btn-secondary:hover, html body .btn-success:hover,
+  html body .btn-warning:hover, html body .btn-danger:hover, html body .btn-info:hover,
+  html body .btn-clone:hover, html body .btn-history:hover {
+    transform: none; box-shadow: none; filter: brightness(1.07);
+  }
+  /* 卡片/面板/彈窗：10px 圓角、邊框清楚、輕陰影 */
+  html body .bg-white.rounded-lg, html body .stat-card, html body .table-container,
+  html body details.bg-white, html body .login-card {
+    border-radius: 10px; border: 1px solid var(--chi-color-line);
+    box-shadow: 0 1px 2px rgba(23, 32, 42, 0.05);
+  }
+  html body .stat-card { padding: 18px; }
+  /* 輸入框/下拉：10px 圓角 */
+  html body input:not([type="checkbox"]):not([type="radio"]),
+  html body select, html body textarea { border-radius: 10px; }
+  /* 頁面密度 */
+  html body .max-w-7xl.mx-auto.py-8, html body .max-w-4xl.mx-auto.py-8 {
+    padding-top: 20px; padding-bottom: 28px;
+  }
+  /* 導覽圖示上色（形狀不變） */
+  html body nav a[href="/admin/dashboard"] i { color: #6366f1; }
+  html body nav a[href="/admin"] i { color: #0d9488; }
+  html body nav a[href="/admin/notify-logs"] i { color: #d97706; }
+  html body nav a[href="/admin/config"] i { color: #7c3aed; }
+  html body nav a[href="/api/logout"] i { color: #9ca3af; }
+  /* 表頭不用大寫字距（中文無意義）、列距收緊 */
+  html body table th { text-transform: none; letter-spacing: normal; }
+  html body .responsive-table td, html body table.min-w-full td {
+    padding-top: 10px; padding-bottom: 10px;
+  }
+  /* 狀態標籤：柔和底色＋文字、6px 小圓角（取代飽和實心膠囊） */
+  html body span.rounded-full.bg-green-500 { background: #dcf2e6; color: #05834e; border-radius: 6px; }
+  html body span.rounded-full.bg-red-500 { background: #fde3df; color: #b42318; border-radius: 6px; }
+  html body span.rounded-full.bg-yellow-500 { background: #fdf0d3; color: #8a5a00; border-radius: 6px; }
+  html body span.rounded-full.bg-gray-500 { background: #eceff1; color: #5b6b73; border-radius: 6px; }
+  html body span.rounded-full.bg-indigo-50, html body span.rounded-full.bg-purple-100,
+  html body span.rounded-full.bg-green-100, html body span.rounded-full.bg-red-100 {
+    border-radius: 6px;
+  }
+  html.dark body span.rounded-full.bg-green-500 { background: rgba(5,131,78,.25); color: #4ade80; }
+  html.dark body span.rounded-full.bg-red-500 { background: rgba(215,50,32,.25); color: #fca5a5; }
+  html.dark body span.rounded-full.bg-yellow-500 { background: rgba(158,102,0,.3); color: #fbbf24; }
+  html.dark body span.rounded-full.bg-gray-500 { background: rgba(107,114,128,.3); color: #d1d5db; }
+  /* 區塊右上角的範圍標籤改純文字（過去7天／年度統計等） */
+  html body span.bg-indigo-100.text-indigo-800 {
+    background: transparent; color: var(--chi-color-text-muted);
+    padding: 0; font-weight: 400;
+  }
+  html.dark body span.bg-indigo-100.text-indigo-800 {
+    background: transparent !important; color: #9ca3af !important;
+  }
+  /* 計數膠囊（實際資料即時算） */
+  .count-capsule {
+    display: inline-flex; align-items: center; margin-left: 8px;
+    padding: 1px 8px; border-radius: 999px; vertical-align: 3px;
+    background: rgba(99, 102, 241, 0.1); color: #4f46e5;
+    font-size: 12px; font-weight: 600; line-height: 1.6; white-space: nowrap;
+  }
+  .count-capsule[hidden] { display: none; }
+  html.dark .count-capsule { background: rgba(129, 140, 248, 0.18); color: #a5b4fc; }
+  /* 篩選分段控制 */
+  .seg-control {
+    display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px;
+    background: var(--chi-color-panel); border: 1px solid var(--chi-color-line);
+    border-radius: 8px;
+  }
+  .seg-control button {
+    border: 0; background: transparent; color: var(--chi-color-text-muted);
+    padding: 5px 12px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .seg-control button[aria-pressed="true"] { background: #4f46e5; color: #fff; }
 </style>
 
 <script>

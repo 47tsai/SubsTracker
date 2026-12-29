@@ -437,11 +437,11 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
       <div class="flex-shrink-0">
-        <h2 class="text-2xl font-bold text-gray-800">訂閱清單</h2>
+        <h2 class="text-2xl font-bold text-gray-800">訂閱清單<span id="subCountCapsule" class="count-capsule" hidden></span></h2>
       </div>
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 w-full">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:flex-1 lg:max-w-2xl">
-          <div class="relative flex-1 min-w-[200px] lg:max-w-md">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:flex-1">
+          <div class="relative flex-1 min-w-[180px] lg:max-w-xs">
             <input type="text" id="searchKeyword" placeholder="搜尋名稱、類型或備註..." class="w-full pl-10 pr-8 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
               <i class="fas fa-search"></i>
@@ -457,15 +457,20 @@
               <option value="reset">到期重置</option>
             </select>
           </div>
-          <div class="sm:w-36 lg:w-32">
-            <select id="statusFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 bg-white text-sm">
-              <option value="">全部狀態</option>
-              <option value="active">正常</option>
-              <option value="soon">即將到期</option>
-              <option value="expired">已過期</option>
-              <option value="disabled">已停用</option>
-            </select>
+          <div class="seg-control" id="statusSeg" role="group" aria-label="狀態篩選">
+            <button type="button" data-status="" aria-pressed="true">全部</button>
+            <button type="button" data-status="active" aria-pressed="false">正常</button>
+            <button type="button" data-status="soon" aria-pressed="false">即將到期</button>
+            <button type="button" data-status="expired" aria-pressed="false">已過期</button>
+            <button type="button" data-status="disabled" aria-pressed="false">已停用</button>
           </div>
+          <select id="statusFilter" style="display:none" aria-hidden="true" tabindex="-1">
+            <option value="">全部狀態</option>
+            <option value="active">正常</option>
+            <option value="soon">即將到期</option>
+            <option value="expired">已過期</option>
+            <option value="disabled">已停用</option>
+          </select>
           <div class="sm:w-44 lg:w-40">
             <select id="categoryFilter" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 bg-white text-sm">
               <option value="">全部分類</option>
@@ -587,8 +592,8 @@
                 <label for="subscriptionMode" class="block text-sm font-medium text-gray-700">訂閱模式</label>
              </div>
             <select id="subscriptionMode" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 bg-white h-10">
-              <option value="cycle" selected>📅 循環訂閱</option>
-              <option value="reset">⏳ 到期重置</option>
+              <option value="cycle" selected>循環訂閱</option>
+              <option value="reset">到期重置</option>
             </select>
             <p class="mt-1 text-xs text-gray-500 leading-relaxed">
               <strong>循環</strong>：未過期續訂時從目前到期日接續（如會員續費）；
@@ -1632,6 +1637,18 @@ const lunarBiz = {
         });
       }
 
+      const capsule = document.getElementById('subCountCapsule');
+      if (capsule) {
+        const totalCount = Array.isArray(subscriptionsCache) ? subscriptionsCache.length : 0;
+        capsule.hidden = totalCount === 0;
+        capsule.textContent = filtered.length === totalCount
+          ? totalCount + ' 筆'
+          : filtered.length + ' / ' + totalCount + ' 筆';
+      }
+      document.querySelectorAll('#statusSeg button').forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset.status === selectedStatus ? 'true' : 'false');
+      });
+
       if (filtered.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500"><div>沒有符合條件的訂閱</div><button onclick="document.getElementById(\'searchKeyword\').value=\'\';document.getElementById(\'clearSearch\').style.display=\'none\';document.getElementById(\'categoryFilter\').value=\'\';document.getElementById(\'modeFilter\').value=\'\';document.getElementById(\'statusFilter\').value=\'\';renderSubscriptionTable();" class="mt-2 text-sm text-indigo-600 hover:text-indigo-800"><i class="fas fa-undo mr-1"></i>清除篩選條件</button></td></tr>';
         return;
@@ -1898,6 +1915,12 @@ const lunarBiz = {
     const statusSelect = document.getElementById('statusFilter');
     if (statusSelect) {
       statusSelect.addEventListener('change', () => renderSubscriptionTable());
+      document.querySelectorAll('#statusSeg button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          statusSelect.value = btn.dataset.status;
+          statusSelect.dispatchEvent(new Event('change'));
+        });
+      });
     }
 
     const listShowLunar = document.getElementById('listShowLunar');
