@@ -60,10 +60,26 @@ describe('visible copy guard', () => {
 });
 
 describe('chi-system v2 integration', () => {
-  it('loads vendored chi-system assets pinned to 9658866', () => {
-    expect(themeResources).toContain('/chi-system/theme.js?v=9658866');
-    expect(themeResources).toContain('/chi-system/tokens.css?v=9658866');
-    expect(themeResources).toContain('/chi-system/components.css?v=9658866');
+  it('loads vendored chi-system assets pinned to bca57b8', () => {
+    expect(themeResources).toContain('/chi-system/theme.js?v=bca57b8');
+    expect(themeResources).toContain('/chi-system/tokens.css?v=bca57b8');
+    expect(themeResources).toContain('/chi-system/components.css?v=bca57b8');
+    expect(themeResources).toContain('/chi-system/motion.js?v=bca57b8');
+  });
+
+  it('rolls count/stat numbers via ChiNumber, amounts stay plain', () => {
+    expect(adminPage).toContain('window.ChiNumber.set(numEl, filtered.length');
+    expect(dashboardPage).toContain('window.ChiNumber.html(data.activeSubscriptions.active');
+    expect(notifyLogsPage).toContain('window.ChiNumber.set(el, value');
+    // 金額不滾：支出金額仍是純文字插值，不經 ChiNumber。
+    expect(dashboardPage).toContain('NT$${data.monthlyExpense.amount.toFixed(0)}');
+    expect(dashboardPage).toContain('NT$${data.yearlyExpense.amount.toFixed(0)}');
+  });
+
+  it('button/segmented rebound uses motion tokens and respects reduced-motion', () => {
+    expect(themeResources).toContain('--chi-motion-ease-spring');
+    expect(themeResources).toContain('.seg-control button:active { transform: scale(0.97); }');
+    expect(themeResources).toContain('@media (prefers-reduced-motion: reduce)');
   });
 
   it('bridges legacy themeMode / html.dark to chi-theme-mode', () => {

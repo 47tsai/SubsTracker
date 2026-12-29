@@ -437,7 +437,7 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
       <div class="flex-shrink-0">
-        <h2 class="text-2xl font-bold text-gray-800">訂閱清單<span id="subCountCapsule" class="count-capsule" hidden></span></h2>
+        <h2 class="text-2xl font-bold text-gray-800">訂閱清單<span id="subCountCapsule" class="count-capsule" hidden><span id="subCountNum"></span><span id="subCountSuffix"></span></span></h2>
       </div>
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 w-full">
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:flex-1">
@@ -1641,9 +1641,17 @@ const lunarBiz = {
       if (capsule) {
         const totalCount = Array.isArray(subscriptionsCache) ? subscriptionsCache.length : 0;
         capsule.hidden = totalCount === 0;
-        capsule.textContent = filtered.length === totalCount
-          ? totalCount + ' 筆'
-          : filtered.length + ' / ' + totalCount + ' 筆';
+        // 計數滾動（chi-system v2.2.0 ChiNumber）：篩選後筆數逐位滾，
+        // 沒載到 motion.js 或 reduced-motion 就退回／直顯純數字，口徑不變。
+        const numEl = document.getElementById('subCountNum');
+        const suffixEl = document.getElementById('subCountSuffix');
+        if (numEl && suffixEl) {
+          if (window.ChiNumber) window.ChiNumber.set(numEl, filtered.length, { label: filtered.length + ' 筆' });
+          else numEl.textContent = filtered.length;
+          suffixEl.textContent = filtered.length === totalCount
+            ? ' 筆'
+            : ' / ' + totalCount + ' 筆';
+        }
       }
       document.querySelectorAll('#statusSeg button').forEach(btn => {
         btn.setAttribute('aria-pressed', btn.dataset.status === selectedStatus ? 'true' : 'false');

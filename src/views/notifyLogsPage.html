@@ -334,9 +334,19 @@
         const data = await ApiClient.get('/api/notification-logs', params);
         const logs = (data && data.logs) || [];
 
-        document.getElementById('metricTotal').textContent = logs.length;
-        document.getElementById('metricSuccess').textContent = logs.filter(l => l.status === 'success').length;
-        document.getElementById('metricFailed').textContent = logs.filter(l => l.status === 'failed').length;
+        // 統計計數滾動（chi-system v2.2.0 ChiNumber）；沒載到或
+        // reduced-motion 就退回／直顯純數字，口徑不變。
+        const setMetric = (id, value, label) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (window.ChiNumber) window.ChiNumber.set(el, value, { label });
+          else el.textContent = value;
+        };
+        setMetric('metricTotal', logs.length, logs.length + ' 筆紀錄');
+        const successCount = logs.filter(l => l.status === 'success').length;
+        const failedCount = logs.filter(l => l.status === 'failed').length;
+        setMetric('metricSuccess', successCount, successCount + ' 筆成功');
+        setMetric('metricFailed', failedCount, failedCount + ' 筆失敗');
         document.getElementById('metricLatest').textContent = logs.length ? fmtTime(logs[0].timestamp) : '-';
 
         if (logs.length === 0) {

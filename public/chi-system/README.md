@@ -1,8 +1,8 @@
 # CHI Design System assets
 
-- Version: **v2.0.0**
+- Version: **v2.2.0**
 - Source repository: https://github.com/47tsai/chi-system
-- Pinned source commit: `96588668370639e6aac188c56e1ac86e94da2f2f`
+- Pinned source commit: `bca57b8e87e76ba940af889a30525f1d06d1fb43`
 
 Vendored generated assets (copied verbatim from the CHI `dist/` directory at the
 pinned commit; do not edit them in this repository):
@@ -10,6 +10,7 @@ pinned commit; do not edit them in this repository):
 - `tokens.css`
 - `components.css`
 - `theme.js`
+- `motion.js`
 
 SubsTracker uses a top navigation bar, not the chi-system sidebar, so
 `sidebar.js` is not vendored or loaded here.
@@ -22,5 +23,7 @@ brand/accent variables with SubsTracker's indigo palette (the site has no
 registered chi brand colour). Do not edit the vendored files to change site
 colours; override variables in the bridge instead.
 
-Upgrade by copying a new pinned release and reviewing the SubsTracker
-integration before deployment.
+Count/stat numbers roll via `motion.js` ChiNumber (amounts never roll;
+reduced-motion shows plain text). Upgrade by running chi-system
+`scripts/sync-site.mjs --site substracker` at the new pinned release
+and reviewing the SubsTracker integration before deployment.

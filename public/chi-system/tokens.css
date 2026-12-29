@@ -111,7 +111,11 @@
   --chi-color-watermark: #4A88FC21;
   --chi-duration-base: 200ms;
   --chi-duration-fast: 120ms;
+  --chi-duration-layout: 420ms;
+  --chi-duration-number: 640ms;
   --chi-duration-slow: 320ms;
+  --chi-easing-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --chi-easing-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --chi-focus-offset: 2px;
   --chi-focus-width: 2px;
   --chi-font-line-height-body: 25px;
@@ -161,6 +165,13 @@
   --chi-layout-hero-max: 28em;
   --chi-layout-sidebar-collapsed-width: 72px;
   --chi-layout-sidebar-width: 256px;
+  --chi-motion-duration-base: 200ms;
+  --chi-motion-duration-fast: 120ms;
+  --chi-motion-duration-layout: 420ms;
+  --chi-motion-duration-number: 640ms;
+  --chi-motion-duration-slow: 320ms;
+  --chi-motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --chi-motion-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --chi-radius-card: 14px;
   --chi-radius-full: 999px;
   --chi-radius-grid: 16px;

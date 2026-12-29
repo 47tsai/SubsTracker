@@ -387,7 +387,7 @@
           </div>
           <div class="stat-card">
             <div class="stat-card-header">啟用中的訂閱</div>
-            <div class="stat-card-value">${data.activeSubscriptions.active}</div>
+            <div class="stat-card-value">${window.ChiNumber ? window.ChiNumber.html(data.activeSubscriptions.active, { label: data.activeSubscriptions.active + ' 個啟用中的訂閱' }) : data.activeSubscriptions.active}</div>
             <div class="stat-card-subtitle">訂閱總數: ${data.activeSubscriptions.total}</div>
             ${data.activeSubscriptions.expiringSoon>0?`<div class="stat-card-trend down"><i class="fas fa-exclamation-circle"></i>${data.activeSubscriptions.expiringSoon} 即將到期</div>`:''}
           </div>

@@ -1,10 +1,12 @@
-<!-- chi-system v2.1.0（釘 9658866）：vendored 於 public/chi-system/，勿直接改該目錄檔案。
+<!-- chi-system v2.2.0（釘 bca57b8）：vendored 於 public/chi-system/，勿直接改該目錄檔案。
      主題橋接：舊 key themeMode 先遷移到 chi-theme-mode 再載入 theme.js；
-     html.dark 與 data-chi-theme 由下方 script 雙向同步，config 的 THEME_MODE 不變。 -->
+     html.dark 與 data-chi-theme 由下方 script 雙向同步，config 的 THEME_MODE 不變。
+     motion.js 提供 ChiNumber 計數滾動（金額不滾），reduced-motion 時直顯純文字。 -->
 <script>try{if(!localStorage.getItem('chi-theme-mode')){var m=localStorage.getItem('themeMode');if(m==='light'||m==='dark'||m==='system')localStorage.setItem('chi-theme-mode',m);}}catch(e){}</script>
-<script src="/chi-system/theme.js?v=9658866"></script>
-<link rel="stylesheet" href="/chi-system/tokens.css?v=9658866">
-<link rel="stylesheet" href="/chi-system/components.css?v=9658866">
+<script src="/chi-system/theme.js?v=bca57b8"></script>
+<link rel="stylesheet" href="/chi-system/tokens.css?v=bca57b8">
+<link rel="stylesheet" href="/chi-system/components.css?v=bca57b8">
+<script src="/chi-system/motion.js?v=bca57b8"></script>
 
 <style>
   /* === 全域深色模式核心變數與覆寫 === */
@@ -294,6 +296,35 @@
     cursor: pointer; white-space: nowrap;
   }
   .seg-control button[aria-pressed="true"] { background: #4f46e5; color: #fff; }
+
+  /* === 動效（chi-system v2.2.0，齊 2026-12-29 定案）：按鈕／分段控制回彈 ===
+     曲線與時間引 motion token；6px 小圓角不變；reduced-motion 全關。 */
+  html body .btn-primary, html body .btn-secondary, html body .btn-success,
+  html body .btn-warning, html body .btn-danger, html body .btn-info,
+  html body .btn-clone, html body .btn-history, .seg-control button {
+    transition:
+      transform var(--chi-motion-duration-fast, 120ms) var(--chi-motion-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)),
+      filter var(--chi-motion-duration-base, 200ms) var(--chi-motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      background-color var(--chi-motion-duration-base, 200ms) var(--chi-motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+      color var(--chi-motion-duration-base, 200ms) var(--chi-motion-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  html body .btn-primary:active:not(:disabled), html body .btn-secondary:active:not(:disabled),
+  html body .btn-success:active:not(:disabled), html body .btn-warning:active:not(:disabled),
+  html body .btn-danger:active:not(:disabled), html body .btn-info:active:not(:disabled),
+  html body .btn-clone:active:not(:disabled), html body .btn-history:active:not(:disabled),
+  .seg-control button:active { transform: scale(0.97); }
+  @media (prefers-reduced-motion: reduce) {
+    html body .btn-primary, html body .btn-secondary, html body .btn-success,
+    html body .btn-warning, html body .btn-danger, html body .btn-info,
+    html body .btn-clone, html body .btn-history, .seg-control button {
+      transition: none;
+    }
+    html body .btn-primary:active, html body .btn-secondary:active,
+    html body .btn-success:active, html body .btn-warning:active,
+    html body .btn-danger:active, html body .btn-info:active,
+    html body .btn-clone:active, html body .btn-history:active,
+    .seg-control button:active { transform: none; }
+  }
 </style>
 
 <script>
